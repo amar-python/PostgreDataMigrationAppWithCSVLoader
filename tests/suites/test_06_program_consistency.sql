@@ -27,13 +27,20 @@ DECLARE
    v_ev_a    UUID := 'ee400000-0000-0000-0000-00000000000a';
    v_ev_b    UUID := 'ee400000-0000-0000-0000-00000000000b';
    v_res_a   UUID := 'ee500000-0000-0000-0000-00000000000a';
+   v_fx_person UUID := 'ee600000-0000-0000-0000-00000000000a';
    v_count   BIGINT;
    v_prog    UUID;
    v_covered BIGINT;
    v_uncov   BIGINT;
 BEGIN
    SELECT org_id    INTO v_org    FROM organisations LIMIT 1;
-   SELECT person_id INTO v_person FROM personnel     LIMIT 1;
+
+   -- Own author for the fixture. STAGING and PROD are seeded with no personnel, so
+   -- borrowing one with LIMIT 1 made author_id NULL there. Removed in the cleanup below.
+   INSERT INTO personnel (person_id, org_id, full_name, email, te_role, password_hash)
+      VALUES (v_fx_person, v_org, 'ZZ fixture author', 'zz-fixture-author@example.invalid',
+              'observer', 'fixture-not-a-login');
+   v_person := v_fx_person;
 
    -- ── Fixture: programs A and B, each with a phase, requirement, case, event ──
    INSERT INTO test_programs (program_id, org_id, program_code, program_name) VALUES
@@ -192,6 +199,7 @@ BEGIN
    DELETE FROM defect_reports WHERE defect_ref LIKE 'ZZ-DR-%';
    DELETE FROM test_results   WHERE result_id = v_res_a;
    DELETE FROM test_programs  WHERE program_id IN (v_prog_a, v_prog_b);
+   DELETE FROM personnel      WHERE person_id = v_fx_person;
 
    SELECT COUNT(*) INTO v_count FROM test_phases WHERE phase_id IN (v_ph_a, v_ph_b);
    PERFORM assert_equals('program_consistency',
