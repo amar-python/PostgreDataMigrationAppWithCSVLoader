@@ -33,7 +33,11 @@ DECLARE
    v_covered BIGINT;
    v_uncov   BIGINT;
 BEGIN
-   SELECT org_id    INTO v_org    FROM organisations LIMIT 1;
+   -- Own organisation for the fixture. STAGING and PROD have no organisation rows, so
+   -- borrowing one with LIMIT 1 gave NULL. Removed in the cleanup below.
+   v_org := 'ee800000-0000-0000-0000-00000000000a';
+   INSERT INTO organisations (org_id, name, org_type, country)
+      VALUES (v_org, 'ZZ fixture organisation', 'prime', 'AU');
 
    -- Own author for the fixture. STAGING and PROD are seeded with no personnel, so
    -- borrowing one with LIMIT 1 made author_id NULL there. Removed in the cleanup below.
@@ -200,6 +204,7 @@ BEGIN
    DELETE FROM test_results   WHERE result_id = v_res_a;
    DELETE FROM test_programs  WHERE program_id IN (v_prog_a, v_prog_b);
    DELETE FROM personnel      WHERE person_id = v_fx_person;
+   DELETE FROM organisations  WHERE org_id = v_org;
 
    SELECT COUNT(*) INTO v_count FROM test_phases WHERE phase_id IN (v_ph_a, v_ph_b);
    PERFORM assert_equals('program_consistency',

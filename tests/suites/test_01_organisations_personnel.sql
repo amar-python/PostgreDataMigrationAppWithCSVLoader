@@ -73,11 +73,15 @@ BEGIN
       ' (name, org_type, country) VALUES (NULL, ''government'', ''AU'')'
    );
 
-   -- B03: reject duplicate name (UNIQUE)
+   -- B03: reject duplicate name (UNIQUE). The conflicting row is our own fixture, not a seed
+   -- row: staging and prod are unseeded, and the old version then inserted a real row that stayed.
+   EXECUTE 'INSERT INTO ' || v_schema || '.organisations' ||
+      ' (org_id, name, org_type, country) VALUES (''ee700000-0000-0000-0000-00000000000a'',' ||
+      ' ''ZZ duplicate-name fixture'', ''prime'', ''AU'')';
    PERFORM assert_raises(
       'organisations', 'B03 — Duplicate org name rejected by UNIQUE constraint',
       'INSERT INTO ' || v_schema || '.organisations' ||
-      ' (name, org_type, country) VALUES (''Leidos Australia'', ''prime'', ''AU'')'
+      ' (name, org_type, country) VALUES (''ZZ duplicate-name fixture'', ''prime'', ''AU'')'
    );
 
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -164,5 +168,7 @@ BEGIN
                   'te_analyst', 'NV1', '$2b$12$hash') $q$
    );
 
+   -- Remove the B03 fixture (nothing references it).
+   EXECUTE 'DELETE FROM ' || v_schema || '.organisations WHERE org_id = ''ee700000-0000-0000-0000-00000000000a''';
 END;
 $$;

@@ -4,7 +4,7 @@
 -- per environment (env_*.example.sql: dev and test true, staging and prod false).
 -- In an unseeded environment tf_record() records these as SKIP with NOT RUN, not PASS,
 -- and keeps the actual value. Seeded environments run every check.
--- Generated from the STAGING and PROD failure lists on 30 Nov 2026 (40 checks).
+-- Generated from the STAGING and PROD failure lists on 30 Nov 2026 (46 checks).
 -- =============================================================================
 CREATE TABLE IF NOT EXISTS seed_dependent_checks (
    suite     VARCHAR(100) NOT NULL,
@@ -52,5 +52,11 @@ INSERT INTO seed_dependent_checks (suite, test_name) VALUES
    ('vcrm', 'K01 — VCRM row count = 8'),
    ('vcrm', 'K03 — SYS-SEC-001 (MFA) mapped to exactly 2 test cases'),
    ('vcrm', 'K04 — SYS-PERF-001 (Availability) mapped to exactly 1 test case'),
-   ('vcrm', 'K10 — CYB9131 VCRM coverage is 100%')
+   ('vcrm', 'K10 — CYB9131 VCRM coverage is 100%'),
+   ('programs', 'E02 — CYB9131 program present'),
+   ('programs', 'F01 — Inverted date range rejected by CHECK constraint'),
+   ('programs', 'F02 — Invalid classification rejected by CHECK constraint'),
+   ('programs', 'F03 — Duplicate program_code rejected by UNIQUE constraint'),
+   ('requirements', 'J01 — Priority outside 1–3 rejected by CHECK constraint'),
+   ('requirements', 'J02 — Invalid verification_method rejected by CHECK')
 ON CONFLICT DO NOTHING;
