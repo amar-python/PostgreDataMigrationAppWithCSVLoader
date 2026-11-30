@@ -54,8 +54,17 @@ declare -A ENV_APP_USER=(
 declare -A ENV_CONN_LIMIT=(
    [dev]="10"
    [test]="15"
-   [staging]="20"
+   [staging]="25"
    [prod]="50"
+)
+
+# Seeded environments run every check. Unseeded ones (SEED_STAGING=false, SEED_PROD=false,
+# docs/DATABASE_ENVIRONMENTS.md) record the seed-dependent checks as SKIP (NOT RUN).
+declare -A ENV_SEEDED=(
+   [dev]="true"
+   [test]="true"
+   [staging]="false"
+   [prod]="false"
 )
 
 ALL_ENVS=(dev test staging prod)
@@ -81,6 +90,7 @@ build_psql_vars() {
    local vars="--set schema_name=${schema}"
    vars+=" --set app_user=${ENV_APP_USER[$env]}"
    vars+=" --set conn_limit=${ENV_CONN_LIMIT[$env]}"
+   vars+=" --set include_seed=${ENV_SEEDED[$env]}"
    for kv in "${TABLE_VARS[@]}"; do
       vars+=" --set ${kv}"
    done
