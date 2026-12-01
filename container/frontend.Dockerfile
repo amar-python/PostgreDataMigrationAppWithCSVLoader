@@ -24,6 +24,12 @@ ENV NODE_ENV=production \
 COPY --from=build /src/.output /opt/te-frontend
 COPY container/frontend-entrypoint.sh /usr/local/bin/frontend-entrypoint.sh
 RUN chmod 0755 /usr/local/bin/frontend-entrypoint.sh
+# Debian's security updates for the packages the image scan flagged (#326): the libpam family, libzstd1
+# and zlib1g. Only the named packages are upgraded, and the line does nothing once the base image carries the fixes.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends --only-upgrade \
+      libpam-modules libpam-modules-bin libpam-runtime libpam0g libzstd1 zlib1g \
+ && rm -rf /var/lib/apt/lists/*
 # The server starts with `node` alone. npm ships in the node image for building, with its own
 # bundled copies of packages (brace-expansion, picomatch, ...) that the image scan flags (#326).
 # This stage never runs it, so it is removed rather than carried.

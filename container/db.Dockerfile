@@ -32,13 +32,13 @@ RUN set -eux; \
 
 FROM postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
 
-# Debian's security updates for the packages the image scan flagged (#326): zlib1g and the
+# Debian's security updates for the packages the image scan flagged (#326): zlib1g, libzstd1 and the
 # Kerberos libraries. The base image is rebuilt only now and then; the fixes are in Debian's
 # archive sooner. Only the named packages are upgraded (a blanket upgrade could move PostgreSQL
 # itself), and the line does nothing once the base image carries the fixes.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends --only-upgrade \
-      zlib1g libgssapi-krb5-2 libkrb5-3 libk5crypto3 libkrb5support0 \
+      zlib1g libzstd1 libgssapi-krb5-2 libkrb5-3 libk5crypto3 libkrb5support0 \
  && rm -rf /var/lib/apt/lists/*
 
 # The rebuilt gosu replaces the official one at the same path (docker-entrypoint.sh calls it
