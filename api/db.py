@@ -130,7 +130,6 @@ def init_pool(max_attempts: int = 30, base_delay: float = 1.0) -> None:
     )
 
 
-
 _WRITE_ORIGINS = ("app", "test")
 
 
