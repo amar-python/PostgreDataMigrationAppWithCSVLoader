@@ -39,8 +39,14 @@ def _code(text: str) -> str:
     return "\n".join(line.split("--", 1)[0] for line in text.splitlines())
 
 
+_SKIP_CALL = re.compile(r"\btf_record\s*\([^;]*?'SKIP'\s*,[^;]*?\);", re.S)
+
+
 def count_assertions(sql: str) -> int:
     code = _code(sql)
+    # A tf_record written with a literal 'SKIP' status is the NOT RUN alternate of an assert_ in an IF/ELSE pair;
+    # a run records one of the two, so it is not counted (candidate rule, not yet approved).
+    code = _SKIP_CALL.sub("", code)
     return len(_ASSERT.findall(code)) + len(set(_TF_RECORD.findall(code)))
 
 

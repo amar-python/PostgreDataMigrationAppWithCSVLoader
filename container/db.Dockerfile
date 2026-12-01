@@ -13,7 +13,7 @@
 # it needs to reach github.com and the Go module proxy (as the other images already need PyPI and npm).
 # #327: the base image is pinned by digest (the tag alone can move under the same name); Dependabot's docker
 # ecosystem proposes the new digest when the tag moves. The tag stays for people and for Dependabot.
-FROM golang:1.26@sha256:4165ee6bf3b7811fd7b40373290405c83d0167dcb87ee5f29c427cdcef45ff8f AS gosu
+FROM golang:1.26@sha256:dd1390438221f8eeb6ac8d2c298a22a55a7212a09d2e66bee100f6103e036d62 AS gosu
 ARG GO_MINIMUM_VERSION=1.26.10
 ARG GOSU_VERSION=1.19
 ENV GOTOOLCHAIN=local
@@ -30,7 +30,7 @@ RUN set -eux; \
     go version -m /out/gosu | head -n 1; \
     /out/gosu --version
 
-FROM postgres:16@sha256:3950ad7c3148ca2175ef1b6c36c9efbf78957ae8fbe8b3a5d7c35af50500382f
+FROM postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
 
 # Debian's security updates for the packages the image scan flagged (#326): zlib1g and the
 # Kerberos libraries. The base image is rebuilt only now and then; the fixes are in Debian's
