@@ -12,6 +12,10 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+# Rows the API writes during the test run are tagged origin = 'test' in the mutable T&E tables, so the runner
+# can remove them before the next run (run_tests.sh). The running app never sets this. See te0003 and api/db.py.
+os.environ["TE_WRITE_ORIGIN"] = "test"
+
 # #298: data endpoints need a signed-in session. Most tests call them through TestClient without signing in, so
 # the suite opts in to the local-dev anonymous mode (API_ALLOW_ANONYMOUS with API_ENV=dev) rather than signing in
 # on every call. Only the in-process setting is changed, not os.environ, so an API that a test starts in a

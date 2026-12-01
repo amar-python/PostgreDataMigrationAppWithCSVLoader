@@ -103,6 +103,7 @@ def init_pool(max_attempts: int = 30, base_delay: float = 1.0) -> None:
                 user=user,
                 password=(settings.APP_DB_PASSWORD if settings.APP_DB_USER else settings.PG_PASSWORD).get_secret_value(),
                 dbname=settings.PG_DATABASE,
+                **_origin_options(),
             )
             if attempt > 1:
                 logger.info("Connected to Postgres on attempt %d", attempt)
@@ -127,6 +128,24 @@ def init_pool(max_attempts: int = 30, base_delay: float = 1.0) -> None:
     _getconn_executor = ThreadPoolExecutor(
         max_workers=_MAXCONN + 4, thread_name_prefix="pool-getconn"
     )
+
+
+
+_WRITE_ORIGINS = ("app", "test")
+
+
+def _origin_options() -> dict[str, str]:
+    """Tag this connection's writes with te.origin when TE_WRITE_ORIGIN is set (test process only).
+
+    Unset, the column default is 'app' and the rows are never removed by the test cleanup.
+    """
+    import os
+    origin = os.environ.get("TE_WRITE_ORIGIN", "").strip()
+    if not origin:
+        return {}
+    if origin not in _WRITE_ORIGINS:
+        raise ValueError(f"TE_WRITE_ORIGIN must be one of {_WRITE_ORIGINS}, not {origin!r}")
+    return {"options": f"-c te.origin={origin}"}
 
 
 def close_pool() -> None:

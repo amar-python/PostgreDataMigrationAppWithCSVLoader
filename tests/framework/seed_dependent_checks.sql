@@ -18,7 +18,7 @@ INSERT INTO seed_dependent_checks (suite, test_name) VALUES
    ('defect_reports', 'O03 — DR-CYB-0002 (TLS 1.2 gap) exists'),
    ('defect_reports', 'O04 — DR-CYB-0003 (Session Timeout) exists'),
    ('defect_reports', 'O06 — 2 major-severity defects seeded'),
-   ('organisations', 'A01 — Row count = 5'),
+   ('organisations', 'A01 — Seeded organisations present (5)'),
    ('organisations', 'A02 — CASG record exists'),
    ('organisations', 'A07 — At least one test_unit organisation exists'),
    ('personnel', 'C01 — Row count = 6'),

@@ -18,9 +18,15 @@ BEGIN
 -- SECTION A: ORGANISATIONS — Seed data presence
 -- ─────────────────────────────────────────────────────────────────────────────
 
-   -- A01: correct row count
-   SELECT COUNT(*) INTO v_count FROM organisations;
-   PERFORM assert_equals('organisations', 'A01 — Row count = 5', 5::BIGINT, v_count);
+   -- A01: the seeded organisations are present. Rows the app has written (origin = 'app') are kept,
+   -- so the total is not fixed; the seeded five, from tests/data/baseline/organisations.csv, must all be there.
+   SELECT COUNT(*) INTO v_count FROM organisations
+    WHERE org_id IN ('10000000-0000-0000-0000-000000000004'::UUID,
+         '10000000-0000-0000-0000-000000000001'::UUID,
+         '10000000-0000-0000-0000-000000000002'::UUID,
+         '10000000-0000-0000-0000-000000000005'::UUID,
+         '10000000-0000-0000-0000-000000000003'::UUID);
+   PERFORM assert_equals('organisations', 'A01 — Seeded organisations present (5)', 5::BIGINT, v_count);
 
    -- A02: CASG exists
    SELECT COUNT(*) INTO v_count
