@@ -33,7 +33,7 @@
 # #327: the base image is pinned by digest (the tag alone can move under the same name); Dependabot's docker
 # ecosystem proposes the new digest when the tag moves. The tag stays for people and for Dependabot.
 # Python 3.12: the one supported version (DECISIONS/2026-11-24-one-python-version.md).
-FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS base
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS base
 
 # psql client + bash + curl for libpq env-var support and shell scripts
 RUN apt-get update \
