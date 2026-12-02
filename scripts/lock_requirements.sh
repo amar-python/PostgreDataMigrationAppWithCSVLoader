@@ -11,7 +11,7 @@
 #   streamlit_app/requirements.lock  streamlit_app/requirements.txt
 #   requirements-dev.lock      requirements-dev.txt + api/requirements.txt   (most CI jobs)
 #   requirements-a11y.lock     the above + requirements-a11y.txt + streamlit_app/requirements.txt (browser jobs)
-#   csv_loader/requirements.lock  csv_loader/requirements.txt          (the csv-loader CI job)
+#   csv_loader/requirements.lock  csv_loader/requirements.txt          (the csv-loader CI job; the image installs requirements.txt, the master)
 #
 # All five are resolved against one set of versions (the largest set, compiled first, constrains the others), so a
 # package has the same version in every lock. tests/unit/test_reproducible_builds.py checks that, and that every
@@ -39,9 +39,9 @@ compile() {   # compile <output> <inputs...>
 # 1. The largest set first; its versions (without hashes) constrain the other three.
 compile requirements-a11y.lock requirements-dev.txt api/requirements.txt requirements-a11y.txt \
   streamlit_app/requirements.txt
-uv pip compile --quiet --universal --python-version "$PY" --no-header --no-annotate \
-  "${EXTRA[@]}" requirements-dev.txt api/requirements.txt requirements-a11y.txt streamlit_app/requirements.txt \
-  -o "$WORK/constraints.txt"
+# Versions only, taken from the lock just written, so the other three use exactly the versions a11y has. A second
+# compile of the same inputs can pick different versions for some packages (seen: cryptography, opentelemetry-api, narwhals).
+sed -n 's/^\([A-Za-z0-9._-]*==[^ ]*\).*/\1/p' requirements-a11y.lock > "$WORK/constraints.txt"
 
 EXTRA=()   # --upgrade applied to the largest set; the others follow its versions
 compile requirements-dev.lock          -c "$WORK/constraints.txt" requirements-dev.txt api/requirements.txt
