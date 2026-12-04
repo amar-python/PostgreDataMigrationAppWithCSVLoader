@@ -133,6 +133,9 @@ CREATE TABLE IF NOT EXISTS :"schema_name".:"tbl_organisations" (
    created_at   TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
    updated_at   TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
    is_active    BOOLEAN      NOT NULL DEFAULT TRUE
+   , origin     TEXT         NOT NULL
+                   DEFAULT COALESCE(NULLIF(current_setting('te.origin', true), ''), 'app')
+                   CHECK (origin IN ('app','test'))
 );
 COMMENT ON TABLE :"schema_name".:"tbl_organisations"
    IS 'Defence agencies, prime contractors, and test organisations.';
@@ -158,6 +161,9 @@ CREATE TABLE IF NOT EXISTS :"schema_name".:"tbl_personnel" (
    created_at   TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
    updated_at   TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
    is_active    BOOLEAN      NOT NULL DEFAULT TRUE
+   , origin     TEXT         NOT NULL
+                   DEFAULT COALESCE(NULLIF(current_setting('te.origin', true), ''), 'app')
+                   CHECK (origin IN ('app','test'))
 );
 COMMENT ON TABLE  :"schema_name".:"tbl_personnel" IS 'T&E workforce — engineers, analysts, and managers.';
 COMMENT ON COLUMN :"schema_name".:"tbl_personnel".clearance IS 'Australian security clearance level.';
@@ -182,6 +188,9 @@ CREATE TABLE IF NOT EXISTS :"schema_name".:"tbl_test_programs" (
    created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
    updated_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
    CONSTRAINT chk_program_dates CHECK (end_date IS NULL OR end_date >= start_date)
+   , origin     TEXT         NOT NULL
+                   DEFAULT COALESCE(NULLIF(current_setting('te.origin', true), ''), 'app')
+                   CHECK (origin IN ('app','test'))
 );
 COMMENT ON TABLE :"schema_name".:"tbl_test_programs"
    IS 'Top-level Defence T&E programs (e.g. LAND 400, COSPO CYB9131).';
@@ -204,6 +213,9 @@ CREATE TABLE IF NOT EXISTS :"schema_name".:"tbl_temp_documents" (
    created_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
    updated_at     TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
    UNIQUE (program_id, version)
+   , origin     TEXT         NOT NULL
+                   DEFAULT COALESCE(NULLIF(current_setting('te.origin', true), ''), 'app')
+                   CHECK (origin IN ('app','test'))
 );
 COMMENT ON TABLE :"schema_name".:"tbl_temp_documents"
    IS 'Versioned TEMP documents — governs scope, resources, and schedule.';
@@ -228,6 +240,9 @@ CREATE TABLE IF NOT EXISTS :"schema_name".:"tbl_test_phases" (
    actual_end    DATE,
    created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
    UNIQUE (program_id, phase_code)
+   , origin     TEXT         NOT NULL
+                   DEFAULT COALESCE(NULLIF(current_setting('te.origin', true), ''), 'app')
+                   CHECK (origin IN ('app','test'))
 );
 COMMENT ON TABLE :"schema_name".:"tbl_test_phases"
    IS 'DT&E, AT&E, OT&E and other test phases within a program.';
@@ -252,6 +267,9 @@ CREATE TABLE IF NOT EXISTS :"schema_name".:"tbl_requirements" (
                       CHECK (verification_method IN ('test','analysis','inspection','demonstration')),
    created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
    UNIQUE (program_id, req_identifier)
+   , origin     TEXT         NOT NULL
+                   DEFAULT COALESCE(NULLIF(current_setting('te.origin', true), ''), 'app')
+                   CHECK (origin IN ('app','test'))
 );
 COMMENT ON TABLE  :"schema_name".:"tbl_requirements" IS 'System requirements subject to T&E verification.';
 COMMENT ON COLUMN :"schema_name".:"tbl_requirements".priority IS '1=Mandatory, 2=Important, 3=Desirable.';
@@ -278,6 +296,9 @@ CREATE TABLE IF NOT EXISTS :"schema_name".:"tbl_test_cases" (
    created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
    updated_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
    UNIQUE (phase_id, tc_identifier)
+   , origin     TEXT         NOT NULL
+                   DEFAULT COALESCE(NULLIF(current_setting('te.origin', true), ''), 'app')
+                   CHECK (origin IN ('app','test'))
 );
 COMMENT ON TABLE :"schema_name".:"tbl_test_cases"
    IS 'Individual test cases within a phase, with steps and expected outcomes.';
@@ -298,6 +319,9 @@ CREATE TABLE IF NOT EXISTS :"schema_name".:"tbl_vcrm_entries" (
    added_by_id     UUID        REFERENCES :"schema_name".:"tbl_personnel"(person_id),
    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
    UNIQUE (req_id, tc_id)
+   , origin     TEXT         NOT NULL
+                   DEFAULT COALESCE(NULLIF(current_setting('te.origin', true), ''), 'app')
+                   CHECK (origin IN ('app','test'))
 );
 COMMENT ON TABLE :"schema_name".:"tbl_vcrm_entries"
    IS 'VCRM: maps each requirement to one or more test cases (and vice versa).';
@@ -324,6 +348,9 @@ CREATE TABLE IF NOT EXISTS :"schema_name".:"tbl_test_events" (
    actual_end      DATE,
    created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
    updated_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+   , origin     TEXT         NOT NULL
+                   DEFAULT COALESCE(NULLIF(current_setting('te.origin', true), ''), 'app')
+                   CHECK (origin IN ('app','test'))
 );
 COMMENT ON TABLE :"schema_name".:"tbl_test_events"
    IS 'Discrete test events (field trials, lab sessions, TTX) within a phase.';
@@ -345,6 +372,9 @@ CREATE TABLE IF NOT EXISTS :"schema_name".:"tbl_test_results" (
    notes           TEXT,
    evidence_ref    TEXT,                   -- path/link to raw evidence
    created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+   , origin     TEXT         NOT NULL
+                   DEFAULT COALESCE(NULLIF(current_setting('te.origin', true), ''), 'app')
+                   CHECK (origin IN ('app','test'))
 );
 COMMENT ON TABLE :"schema_name".:"tbl_test_results"
    IS 'Execution results — one row per test case run in a test event.';
@@ -371,6 +401,9 @@ CREATE TABLE IF NOT EXISTS :"schema_name".:"tbl_defect_reports" (
    resolved_at     TIMESTAMPTZ,
    created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
    updated_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+   , origin     TEXT         NOT NULL
+                   DEFAULT COALESCE(NULLIF(current_setting('te.origin', true), ''), 'app')
+                   CHECK (origin IN ('app','test'))
 );
 COMMENT ON TABLE :"schema_name".:"tbl_defect_reports"
    IS 'Deficiency reports (DRs) raised during T&E execution.';
@@ -391,6 +424,9 @@ CREATE TABLE IF NOT EXISTS :"schema_name".:"tbl_evidence_artifacts" (
    file_size_kb    INTEGER,
    checksum_sha256 CHAR(64),
    created_at      TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+   , origin     TEXT         NOT NULL
+                   DEFAULT COALESCE(NULLIF(current_setting('te.origin', true), ''), 'app')
+                   CHECK (origin IN ('app','test'))
 );
 COMMENT ON TABLE :"schema_name".:"tbl_evidence_artifacts"
    IS 'Evidence artifacts (logs, screenshots, reports) attached to test results.';
@@ -627,7 +663,7 @@ $$;
 -- clones this schema into each new tenant and stamps the tenant at this version, then runs
 -- any later migrations. Adding a migration means bumping this to its revision id, in both
 -- copies of this file; tests/test_tenant_te_migrations.py fails if it is left behind.
-COMMENT ON SCHEMA :"schema_name" IS 'te_schema_version=te0002';
+COMMENT ON SCHEMA :"schema_name" IS 'te_schema_version=te0003';
 
 
 -- =============================================================================

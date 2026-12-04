@@ -1,0 +1,6 @@
+org_id,name,org_type,country,is_active
+10000000-0000-0000-0000-000000000004,BAE Systems Australia,prime,AU,t
+10000000-0000-0000-0000-000000000001,Capability Acquisition and Sustainment Group (CASG),government,AU,t
+10000000-0000-0000-0000-000000000002,Defence Science and Technology (DST) Group,government,AU,t
+10000000-0000-0000-0000-000000000005,Joint Systems Test Facility (JSTF),test_unit,AU,t
+10000000-0000-0000-0000-000000000003,Leidos Australia,prime,AU,t
