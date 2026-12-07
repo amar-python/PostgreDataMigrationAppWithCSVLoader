@@ -13,6 +13,7 @@ What must hold:
     made and the job runs (``SameFileError`` used to be raised on every file);
   * the operator sees the failure: an ERROR log line naming the file, with the traceback.
 """
+
 from __future__ import annotations
 
 import logging
@@ -43,9 +44,18 @@ class Capture(logging.Handler):
 
 def make_job(name: str, source: Path) -> JobConfig:
     return JobConfig(
-        name=name, source_csv=source, target_table=name, schema_file=source.with_suffix(".sql"), delimiter=",",
-        encoding="utf-8", has_header=True, null_values=[""], columns=[ColumnSpec("id", "id", "integer", nullable=False)],
-        primary_key="id", thresholds=Thresholds(min_rows=1))
+        name=name,
+        source_csv=source,
+        target_table=name,
+        schema_file=source.with_suffix(".sql"),
+        delimiter=",",
+        encoding="utf-8",
+        has_header=True,
+        null_values=[""],
+        columns=[ColumnSpec("id", "id", "integer", nullable=False)],
+        primary_key="id",
+        thresholds=Thresholds(min_rows=1),
+    )
 
 
 @pytest.fixture
@@ -76,8 +86,9 @@ def test_a_failing_copy_is_logged_with_the_file_name_and_does_not_propagate(setu
 
     def locked(*_a, **_k):
         raise PermissionError("file is locked by another process")
+
     monkeypatch.setattr(watcher.shutil, "copy2", locked)
-    handler._maybe_trigger(str(drop(incoming, "a.csv")))      # must not raise
+    handler._maybe_trigger(str(drop(incoming, "a.csv")))  # must not raise
     assert ran == [], "the job must not run on a file that could not be copied"
     errors = capture.errors()
     assert any("a.csv" in m and "locked" in m for m in errors), errors
@@ -88,6 +99,7 @@ def test_a_failing_job_is_logged_with_the_file_name_and_does_not_propagate(setup
 
     def boom(*_a, **_k):
         raise RuntimeError("database went away")
+
     monkeypatch.setattr(watcher, "run_job", boom)
     handler._maybe_trigger(str(drop(incoming, "b.csv")))
     assert any("b.csv" in m and "database went away" in m for m in capture.errors()), capture.errors()
@@ -97,12 +109,14 @@ def test_the_error_log_carries_the_traceback(setup, monkeypatch):
     handler, incoming, _, capture, _ = setup
     monkeypatch.setattr(watcher.shutil, "copy2", lambda *a, **k: (_ for _ in ()).throw(OSError("disk full")))
     handler._maybe_trigger(str(drop(incoming, "a.csv")))
-    assert any(r.exc_info for r in capture.records if r.levelno >= logging.ERROR), "log the exception, not just a message"
+    assert any(r.exc_info for r in capture.records if r.levelno >= logging.ERROR), (
+        "log the exception, not just a message"
+    )
 
 
 def test_watching_the_jobs_own_input_folder_runs_the_job_without_copying_a_file_onto_itself(setup):
     handler, _, jobs_dir, capture, ran = setup
-    handler._maybe_trigger(str(drop(jobs_dir, "a.csv")))      # the dropped file IS the job's source_csv
+    handler._maybe_trigger(str(drop(jobs_dir, "a.csv")))  # the dropped file IS the job's source_csv
     assert ran == ["a"], capture.errors()
     assert capture.errors() == []
 
@@ -117,18 +131,19 @@ def test_a_second_file_after_a_failure_is_still_processed_by_a_real_observer(set
         if calls["n"] == 1:
             raise PermissionError("locked by Excel")
         return real_copy(src, dst, *a, **k)
+
     monkeypatch.setattr(watcher.shutil, "copy2", flaky_copy)
 
     observer = Observer()
     observer.schedule(handler, str(incoming), recursive=False)
     observer.start()
     try:
-        drop(incoming, "a.csv")                                # first file: the copy fails
+        drop(incoming, "a.csv")  # first file: the copy fails
         deadline = time.time() + 10
         while time.time() < deadline and not capture.errors():
             time.sleep(0.05)
         assert any("a.csv" in m for m in capture.errors()), "the first failure was not logged"
-        drop(incoming, "b.csv")                                # second file: must still be handled
+        drop(incoming, "b.csv")  # second file: must still be handled
         deadline = time.time() + 10
         while time.time() < deadline and "b" not in ran:
             time.sleep(0.05)

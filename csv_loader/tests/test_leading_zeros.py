@@ -14,6 +14,7 @@ What must hold:
     ``'0800'`` and ``'0412345678'``;
   * for a text column the comparison step does not treat ``0800`` and ``800`` as equal.
 """
+
 from __future__ import annotations
 
 import shutil
@@ -27,28 +28,34 @@ from src.integrity_checks import _normalize
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("values", [
-    ["0800", "2000"],                  # the example in the issue: a Darwin postcode and another
-    ["0412345678", "0498765432"],      # phone numbers
-    ["000123", "000124"],              # padded account numbers
-    ["007", "12", "100"],              # padding on one value is enough
-    ["-007", "5"],                     # a sign does not hide it
-    ["007.5", "1.5"],                  # padding before a decimal part
-])
+@pytest.mark.parametrize(
+    "values",
+    [
+        ["0800", "2000"],  # the example in the issue: a Darwin postcode and another
+        ["0412345678", "0498765432"],  # phone numbers
+        ["000123", "000124"],  # padded account numbers
+        ["007", "12", "100"],  # padding on one value is enough
+        ["-007", "5"],  # a sign does not hide it
+        ["007.5", "1.5"],  # padding before a decimal part
+    ],
+)
 def test_a_zero_padded_number_makes_the_column_text(values):
     assert auto_migrate.infer_column_type(pd.Series(values)) == "text", values
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize("values, expected", [
-    (["0", "10"], "integer"),
-    (["10", "-5"], "integer"),
-    (["10", "100", "1000"], "integer"),        # trailing zeros are not padding
-    (["0.5", "10"], "numeric"),
-    (["-0.25", "1.10"], "numeric"),
-    (["1250.50", "0.00"], "numeric"),
-    (["0", "1", "0", "1"], "boolean"),         # a 0/1 column is still a boolean
-])
+@pytest.mark.parametrize(
+    "values, expected",
+    [
+        (["0", "10"], "integer"),
+        (["10", "-5"], "integer"),
+        (["10", "100", "1000"], "integer"),  # trailing zeros are not padding
+        (["0.5", "10"], "numeric"),
+        (["-0.25", "1.10"], "numeric"),
+        (["1250.50", "0.00"], "numeric"),
+        (["0", "1", "0", "1"], "boolean"),  # a 0/1 column is still a boolean
+    ],
+)
 def test_ordinary_numbers_are_still_numbers(values, expected):
     assert auto_migrate.infer_column_type(pd.Series(values)) == expected, values
 
@@ -64,8 +71,9 @@ def test_a_text_column_of_postcodes_is_wide_enough_and_gets_a_varchar():
     series = pd.Series(["0800", "2000"])
     col_type = auto_migrate.infer_column_type(series)
     assert col_type == "text" and auto_migrate.infer_max_length(series, col_type) >= 4
-    sql = auto_migrate.generate_schema_sql("t", [{"db_column": "postcode", "type": "text", "nullable": True, "max_length": 20}],
-                                           "postcode")
+    sql = auto_migrate.generate_schema_sql(
+        "t", [{"db_column": "postcode", "type": "text", "nullable": True, "max_length": 20}], "postcode"
+    )
     assert "VARCHAR(20)" in sql
 
 
@@ -81,7 +89,9 @@ def tool_folder(tmp_path, monkeypatch, pg_conn):
     """auto_migrate working in a temporary folder (config.yaml + input_data/), with the probe table cleaned up."""
     (tmp_path / "input_data").mkdir()
     config = tmp_path / "config.yaml"
-    shutil.copy(Path(__file__).resolve().parents[1] / "config.yaml", config)   # the shipped jobs, so `jobs:` is not empty
+    shutil.copy(
+        Path(__file__).resolve().parents[1] / "config.yaml", config
+    )  # the shipped jobs, so `jobs:` is not empty
     monkeypatch.setattr(auto_migrate, "CONFIG_PATH", config)
     monkeypatch.setattr(auto_migrate, "INPUT_DIR", tmp_path / "input_data")
 
@@ -91,6 +101,7 @@ def tool_folder(tmp_path, monkeypatch, pg_conn):
             cur.execute('DROP TABLE IF EXISTS "cli06_postcodes_staging" CASCADE')
             cur.execute('DROP TABLE IF EXISTS "cli06_postcodes" CASCADE')
         pg_conn.commit()
+
     drop()
     yield tmp_path
     drop()
@@ -99,14 +110,16 @@ def tool_folder(tmp_path, monkeypatch, pg_conn):
 @pytest.mark.integration
 def test_postcodes_and_phone_numbers_round_trip_through_auto_migrate_with_their_zeros(pg_conn, tool_folder):
     csv = tool_folder / "input_data" / "cli06_postcodes.csv"
-    csv.write_text("id,postcode,phone,amount\n"
-                   "1,0800,0412345678,10.50\n"
-                   "2,2000,0498765432,3.00\n"
-                   "3,0200,0455555555,7.25\n", encoding="utf-8")
+    csv.write_text(
+        "id,postcode,phone,amount\n1,0800,0412345678,10.50\n2,2000,0498765432,3.00\n3,0200,0455555555,7.25\n",
+        encoding="utf-8",
+    )
     assert auto_migrate.auto_migrate(csv) == 0, "auto_migrate reported a failure"
     with pg_conn.cursor() as cur:
         cur.execute("SELECT postcode, phone FROM cli06_postcodes ORDER BY id")
         assert cur.fetchall() == [("0800", "0412345678"), ("2000", "0498765432"), ("0200", "0455555555")]
-        cur.execute("SELECT data_type FROM information_schema.columns WHERE table_name = 'cli06_postcodes' "
-                    "ORDER BY ordinal_position")
+        cur.execute(
+            "SELECT data_type FROM information_schema.columns WHERE table_name = 'cli06_postcodes' "
+            "ORDER BY ordinal_position"
+        )
         assert [r[0] for r in cur.fetchall()] == ["integer", "character varying", "character varying", "numeric"]
