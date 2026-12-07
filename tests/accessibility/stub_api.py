@@ -179,6 +179,41 @@ PREVIEW = {
 Responses = dict[str, Any]
 
 
+# The server's audit events, for the Streamlit history page's second view (GET /api/audit/events). Fake names only.
+AUDIT_EVENTS = {
+    "classification": "OFFICIAL",
+    "total": 2,
+    "limit": 100,
+    "offset": 0,
+    "entries": [
+        {
+            "id": "1",
+            "performedAt": "2026-11-02T09:30:00+00:00",
+            "actor": "ada",
+            "action": "import",
+            "fileId": None,
+            "fileName": "orders.csv",
+            "tableName": "orders",
+            "mode": "dynamic",
+            "before": None,
+            "after": None,
+        },
+        {
+            "id": "2",
+            "performedAt": "2026-11-02T09:10:00+00:00",
+            "actor": "rita",
+            "action": "upload",
+            "fileId": None,
+            "fileName": "orders.csv",
+            "tableName": "orders",
+            "mode": "dynamic",
+            "before": None,
+            "after": None,
+        },
+    ],
+}
+
+
 def default_responses() -> Responses:
     return {
         "/api/csv/files": FILES,
