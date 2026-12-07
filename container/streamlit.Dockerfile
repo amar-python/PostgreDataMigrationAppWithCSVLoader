@@ -11,9 +11,11 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
-# Same Debian security update as the API image (#326): zlib1g and libzstd1. Does nothing once the base image carries the fix.
+# Same Debian security updates as the API image (#326): zlib1g, libzstd1 and OpenSSL. A package the base image
+# doesn't have is skipped, and the line does nothing once the base image carries the fixes.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 \
+ && apt-get install -y --no-install-recommends --only-upgrade \
+      zlib1g libzstd1 libssl3t64 openssl openssl-provider-legacy \
  && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --system --uid 10001 --create-home --home-dir /home/app app

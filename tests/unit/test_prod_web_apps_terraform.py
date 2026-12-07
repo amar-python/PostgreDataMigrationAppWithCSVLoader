@@ -175,5 +175,14 @@ def test_the_image_copies_nothing_but_the_streamlit_app():
     assert not re.search(r"(?m)^(ENV|ARG)\s+.*(PASSWORD|SECRET|TOKEN)", DOCKERFILE)
 
 
+def _upgraded(dockerfile: str) -> set[str]:
+    """The packages a Dockerfile's `apt-get install --only-upgrade` names."""
+    joined = dockerfile.replace("\\\n", " ")
+    found = re.search(r"--only-upgrade\s+([^&]+)", joined)
+    assert found, "no `apt-get install --only-upgrade` line"
+    return set(found.group(1).split())
+
+
 def test_the_image_takes_the_same_debian_fix_as_the_api_image():
-    assert "--only-upgrade zlib1g" in DOCKERFILE
+    api = (ROOT / "container/api.Dockerfile").read_text(encoding="utf-8")
+    assert _upgraded(DOCKERFILE) == _upgraded(api)

@@ -12,11 +12,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
-# Debian's security updates for the packages the image scan flagged (#326): zlib1g and libzstd1. The base image
+# Debian's security updates for the packages the image scan flagged (#326): zlib1g, libzstd1 and OpenSSL
+# (libssl3t64, openssl, openssl-provider-legacy: CVE-2026-107494, CVE-2026-124709). The base image
 # is rebuilt only now and then; the fixes are in Debian's archive sooner. Only the named packages are
 # upgraded, and the line does nothing once the base image carries the fixes.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends --only-upgrade zlib1g libzstd1 \
+ && apt-get install -y --no-install-recommends --only-upgrade \
+      zlib1g libzstd1 libssl3t64 openssl openssl-provider-legacy \
  && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --system --uid 10001 --create-home --home-dir /home/app app
