@@ -1,22 +1,18 @@
-"""The API as the browser sees it during an accessibility scan (#168).
+"""The API as the Streamlit app sees it during an accessibility scan (#168).
 
-The scans check the *frontend's* markup, so they need no database and no API process:
-every ``/api/**`` request is answered here with a fixed response, and a signed-in session
-is planted in sessionStorage. Same inputs, same pages, same result on every run, and a
-backend-only pull request cannot change what is scanned.
+The scans check the *front end's* markup, so they need no database and no API process: every ``/api/**`` request is
+answered here with a fixed response (served over HTTP by conftest.stub_api_url). Same inputs, same pages, same result
+on every run, and a backend-only pull request cannot change what is scanned.
 
-The payloads must satisfy the frontend's zod schemas (csv-table-hub-main/src/lib/
-csv.functions.ts); a schema mismatch shows up as a page that shows an error instead of the
-content, which the scenarios' content checks catch.
+A payload the app cannot read shows up as a page with an error instead of the content, which the scenarios' content
+checks catch.
 
-No Playwright import here: this module only describes data and a request handler.
+No Playwright import here: this module only describes data.
 """
 
 from __future__ import annotations
 
-import json
-from typing import Any, Callable
-from urllib.parse import quote
+from typing import Any
 
 SESSION = {
     "token": "a11y-scan-token",
@@ -240,46 +236,3 @@ def respond(path: str, responses: Responses) -> tuple[int, Any]:
 
 def _is_session(body: Any) -> bool:
     return isinstance(body, dict) and "token" in body
-
-
-def handler(responses: Responses, unstubbed: list[str]) -> Callable:
-    """A Playwright route handler. Paths with no stub are recorded in ``unstubbed``."""
-
-    def handle(route, request):
-        path = request.url.split("?")[0]
-        path = path[path.index("/api/") :] if "/api/" in path else path
-        status, body = respond(path, responses)
-        if status == 404:
-            unstubbed.append(f"{request.method} {path}")
-        route.fulfill(status=status, content_type="application/json", body=json.dumps(body))
-
-    return handle
-
-
-def seed_script(session: dict | None, jobs: list[dict] | None) -> str:
-    """JavaScript run before the page's own scripts on every document.
-
-    Plants the signed-in session and, when given, the import history.
-
-    The history needs a guard. In development, React StrictMode runs the effects of
-    csv-table-hub-main/src/hooks/use-local-storage.ts twice: the first pass writes the
-    hook's empty default over the stored history, the second pass reads that back, so
-    stored history is never shown. (A frontend bug, outside this issue; production builds
-    do not double-run effects.) Without the guard the audit page would be scanned empty and
-    pass without checking a single row, so writes of "[]" to that key are dropped.
-    """
-    parts = []
-    if session is not None:
-        parts.append(f"sessionStorage.setItem('te.session', {json.dumps(json.dumps(session))});")
-    if jobs is not None and session is not None:
-        # The app keeps history per signed-in tenant and user (#176), so plant it under that user's key.
-        key = "csv-migrator:jobs:v1:{}:{}".format(
-            quote(session["tenant"], safe=""), quote(session["username"], safe="")
-        )
-        parts.append(
-            f"(() => {{ const KEY = {json.dumps(key)}, set = Storage.prototype.setItem;"
-            " Storage.prototype.setItem = function (k, v) { if (k === KEY && v === '[]') return;"
-            " return set.call(this, k, v); };"
-            f" set.call(localStorage, KEY, {json.dumps(json.dumps(jobs))}); }})();"
-        )
-    return "\n".join(parts)

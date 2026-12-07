@@ -533,13 +533,12 @@ jobs:
             "coverage=${{ needs.coverage.result }}" \
             "csv_loader=${{ needs.csv-loader.result }}"
 
-  # #168: WCAG 2.1 A and AA scans of the frontend (csv-table-hub-main) with
-  # Playwright + axe-core in Chromium, against the Vite dev server. The API is
-  # stubbed, so this job needs no database and a backend-only change cannot
-  # alter what it scans. Known violations are recorded in
-  # tests/accessibility/known_violations.json: the job fails on a NEW violation
-  # and when a recorded one is fixed (so the list only shrinks). Not yet a
-  # required check; make it one after a few green runs (see the issue).
+  # #168: WCAG 2.1 A and AA scans of the Streamlit app (streamlit_app/) with Playwright + axe-core in Chromium. The
+  # API is stubbed over HTTP, so this job needs no database and a backend-only change cannot alter what it scans.
+  # Known violations are recorded in tests/accessibility/known_violations.json: the job fails on a NEW violation and
+  # when a recorded one is fixed (so the list only shrinks). The React app is no longer scanned (plan step 4, #257);
+  # its unit tests run in the `frontend` job until the folder is deleted. Not yet a required check; make it one after
+  # a few green runs (see the issue).
   accessibility:
     name: accessibility (Playwright + axe-core, WCAG 2.1 AA)
     runs-on: ubuntu-latest
@@ -554,33 +553,16 @@ jobs:
           cache: 'pip'
           cache-dependency-path: requirements-a11y.lock
 
-      - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: csv-table-hub-main/package-lock.json
-
       - name: Install dev dependencies
         # #327: one hashed lock (scripts/lock_requirements.sh) of requirements-dev.txt, api/requirements.txt (tests/
         # conftest.py imports the API app), requirements-a11y.txt and streamlit_app/requirements.txt.
         run: pip install --require-hashes -r requirements-a11y.lock
 
-      - name: Install frontend dependencies
-        working-directory: csv-table-hub-main
-        run: npm ci
-
-      # #112: the frontend's own unit tests (vitest). No job ran them before, so a change to the one place the app
-      # builds HTML by hand (the print window in src/lib/export.ts) could lose its escaping without anything failing.
-      - name: Frontend unit tests (vitest)
-        working-directory: csv-table-hub-main
-        run: npm test
-
       - name: Install Chromium for Playwright
         run: python -m playwright install --with-deps chromium
 
       # Prints the same final block as the other jobs. --strict fails on any skip.
-      # The scans start `npm run dev` themselves (tests/accessibility/conftest.py).
+      # The scans start the Streamlit app themselves, against the stub API (tests/accessibility/conftest.py).
       - name: Accessibility scans — final result with skip accounting
         env:
           A11Y_REPORT_DIR: accessibility-report
@@ -693,7 +675,7 @@ jobs:
           retention-days: 14
 
   # #329: the React frontend's lint, TypeScript type-check and production build. Before this, only its unit tests ran
-  # (in the accessibility job), so a lint error, a type error or a broken build could merge. Needed while React is the
+  # (in the accessibility job, then), so a lint error, a type error or a broken build could merge. Needed while React is the
   # default frontend; it goes when the frontend is retired (#257). It needs no database and no Python.
   frontend:
     name: frontend (lint, type-check, build)
@@ -731,3 +713,8 @@ jobs:
 
       - name: Production build (vite build)
         run: npm run build
+
+      # #112: the frontend's own unit tests (vitest). They ran in the accessibility job until that job moved to the
+      # Streamlit app (plan step 4, #257); they stay here until the React folder is deleted.
+      - name: Unit tests (vitest)
+        run: npm test

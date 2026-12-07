@@ -123,10 +123,11 @@ class TestAccessibilityJob(unittest.TestCase):
         self.assertIn("accessibility", self.jobs)
         self.assertIn("--markers accessibility", self._run_text("accessibility"))
 
-    def test_accessibility_job_installs_a_browser_and_the_frontend(self):
+    def test_accessibility_job_installs_a_browser_and_the_locked_dependencies_but_not_the_react_app(self):
+        # It scans the Streamlit app (plan step 4, #257); tests/unit/test_a11y_streamlit_only.py has the rest.
         text = self._run_text("accessibility")
         self.assertIn("playwright install", text)
-        self.assertIn("npm ci", text)
+        self.assertNotIn("npm ci", text)
         self.assertIn("requirements-a11y.lock", text)
 
     def test_integration_jobs_exclude_accessibility_everywhere_they_run_the_tree(self):
