@@ -10,6 +10,7 @@ RENDERED (a sign-in page or an error screen would otherwise scan clean), and the
 Results are judged against known_violations.json; see README.md in this folder.
 The React frontend is no longer scanned (plan step 4, #257).
 """
+
 from __future__ import annotations
 
 CSV = {"name": "people.csv", "mimeType": "text/csv", "buffer": b"id,name\n1,a\n2,b\n"}
@@ -23,6 +24,7 @@ def _shows(page, text: str):
 # The stub is served over HTTP (conftest.stub_api_url); pages are reached through the sidebar.
 # st.dataframe draws on a canvas, so axe cannot see inside grids (README.md).
 
+
 def test_streamlit_sign_in_page(streamlit_page, scan):
     page = streamlit_page(sign_in=False)
     _shows(page, "Sign in")
@@ -32,6 +34,7 @@ def test_streamlit_sign_in_page(streamlit_page, scan):
 
 def test_streamlit_sign_in_after_a_failed_attempt(streamlit_page, scan):
     from tests.accessibility.conftest import sign_in_as
+
     page = streamlit_page(sign_in=False)
     sign_in_as(page, "not-the-password")
     _shows(page, "Invalid tenant, username or password")

@@ -14,20 +14,21 @@ Environment
 A11Y_CHROMIUM_PATH  use this Chromium instead of the one ``playwright install`` fetched
 A11Y_REPORT_DIR     write one JSON file per scenario with every violation axe found
 """
+
 from __future__ import annotations
 
 import json
 import os
-import sys
-import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import signal
 import socket
 import subprocess
+import sys
 import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -54,8 +55,10 @@ def chromium():
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
-        _fail("Playwright is not installed. Run: pip install -r requirements-a11y.txt "
-              "&& python -m playwright install chromium")
+        _fail(
+            "Playwright is not installed. Run: pip install -r requirements-a11y.txt "
+            "&& python -m playwright install chromium"
+        )
     pw = sync_playwright().start()
     try:
         launch = {}
@@ -94,9 +97,18 @@ def scan():
         if report_dir:
             Path(report_dir).mkdir(parents=True, exist_ok=True)
             (Path(report_dir) / f"{scenario}.json").write_text(
-                json.dumps({"scenario": scenario, "url": page.url, "violations": violations,
-                            "known": outcome.known, "shrunk": outcome.shrunk}, indent=2),
-                encoding="utf-8")
+                json.dumps(
+                    {
+                        "scenario": scenario,
+                        "url": page.url,
+                        "violations": violations,
+                        "known": outcome.known,
+                        "shrunk": outcome.shrunk,
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
 
         for line in outcome.known + outcome.shrunk:
             print(f"[a11y {scenario}] {line}")
@@ -117,15 +129,21 @@ STREAMLIT_APP = ROOT / "streamlit_app"
 @pytest.fixture(scope="session")
 def stub_api_url():
     """A local HTTP server answering with stub_api's data (any method). Sign in with stub_api.STREAMLIT_PASSWORD."""
-    responses = {**stub_api.default_responses(), "/api/csv/uploads": stub_api.UPLOADS,
-                 "/api/audit/events": stub_api.AUDIT_EVENTS}
+    responses = {
+        **stub_api.default_responses(),
+        "/api/csv/uploads": stub_api.UPLOADS,
+        "/api/audit/events": stub_api.AUDIT_EVENTS,
+    }
 
     class Handler(BaseHTTPRequestHandler):
         def _answer(self):
             body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
             path = self.path.split("?")[0]
-            if self.command == "POST" and path == "/api/auth/login" \
-                    and json.loads(body or b"{}").get("password") == stub_api.STREAMLIT_PASSWORD:
+            if (
+                self.command == "POST"
+                and path == "/api/auth/login"
+                and json.loads(body or b"{}").get("password") == stub_api.STREAMLIT_PASSWORD
+            ):
                 status, payload = 200, stub_api.STREAMLIT_SESSION
             else:
                 status, payload = stub_api.respond(path, responses)
@@ -158,18 +176,34 @@ def streamlit_url(stub_api_url):
     log = Path(tempfile.mkdtemp(prefix="a11y-streamlit-")) / "streamlit.log"
     with log.open("wb") as out:
         proc = subprocess.Popen(
-            [sys.executable, "-m", "streamlit", "run", "app.py", "--server.port", str(port),
-             "--server.address", "127.0.0.1", "--server.headless", "true"],
-            cwd=STREAMLIT_APP, stdout=out, stderr=subprocess.STDOUT,
-            env={**os.environ, "API_URL": stub_api_url}, start_new_session=(os.name == "posix"),
+            [
+                sys.executable,
+                "-m",
+                "streamlit",
+                "run",
+                "app.py",
+                "--server.port",
+                str(port),
+                "--server.address",
+                "127.0.0.1",
+                "--server.headless",
+                "true",
+            ],
+            cwd=STREAMLIT_APP,
+            stdout=out,
+            stderr=subprocess.STDOUT,
+            env={**os.environ, "API_URL": stub_api_url},
+            start_new_session=(os.name == "posix"),
         )
     url = f"http://127.0.0.1:{port}"
     try:
         deadline = time.monotonic() + 60
         while True:
             if proc.poll() is not None:
-                _fail(f"Streamlit exited with code {proc.returncode} before serving.\n"
-                      f"{log.read_text(errors='replace')[-2000:]}")
+                _fail(
+                    f"Streamlit exited with code {proc.returncode} before serving.\n"
+                    f"{log.read_text(errors='replace')[-2000:]}"
+                )
             try:
                 with urllib.request.urlopen(f"{url}/_stcore/health", timeout=5) as res:
                     if res.read().strip() == b"ok":
@@ -177,7 +211,9 @@ def streamlit_url(stub_api_url):
             except (urllib.error.URLError, OSError):
                 pass
             if time.monotonic() > deadline:
-                _fail(f"Streamlit did not report healthy at {url} within 60s.\n{log.read_text(errors='replace')[-2000:]}")
+                _fail(
+                    f"Streamlit did not report healthy at {url} within 60s.\n{log.read_text(errors='replace')[-2000:]}"
+                )
             time.sleep(0.5)
         yield url
     finally:
@@ -192,8 +228,13 @@ def streamlit_url(stub_api_url):
 @pytest.fixture
 def streamlit_page(streamlit_url, chromium):
     """``streamlit_page(sign_in=True)`` -> a Page on the Streamlit app, signed in through the real form unless told not to."""
-    context = chromium.new_context(viewport={"width": 1280, "height": 900}, locale="en-AU",
-                                   timezone_id="UTC", color_scheme="light", reduced_motion="reduce")
+    context = chromium.new_context(
+        viewport={"width": 1280, "height": 900},
+        locale="en-AU",
+        timezone_id="UTC",
+        color_scheme="light",
+        reduced_motion="reduce",
+    )
 
     def _open(*, sign_in: bool = True):
         page = context.new_page()

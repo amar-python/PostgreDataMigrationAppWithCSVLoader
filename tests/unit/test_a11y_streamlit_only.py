@@ -4,6 +4,7 @@ The React frontend (csv-table-hub-main) is being replaced. Its scans, its Vite d
 accessibility job here; React's own unit tests keep running in the `frontend` job until the folder is deleted, so
 nothing React-side loses its last test before then. Static checks only: no browser, no network.
 """
+
 import json
 import re
 from pathlib import Path
@@ -49,7 +50,9 @@ def test_react_unit_tests_run_in_the_frontend_job_instead():
 
 def test_every_scan_is_a_streamlit_scan():
     names = re.findall(r"^def (test_\w+)\(", SCAN_FILE, re.M)
-    assert names and all(n.startswith("test_streamlit_") for n in names), [n for n in names if not n.startswith("test_streamlit_")]
+    assert names and all(n.startswith("test_streamlit_") for n in names), [
+        n for n in names if not n.startswith("test_streamlit_")
+    ]
 
 
 def test_nothing_in_the_scan_folder_starts_or_names_the_react_app():
@@ -61,8 +64,9 @@ def test_nothing_in_the_scan_folder_starts_or_names_the_react_app():
 
 def test_the_recorded_violations_are_all_streamlit_ones():
     entries = json.loads((A11Y_DIR / "known_violations.json").read_text(encoding="utf-8"))["violations"]
-    assert all(e["scenario"].startswith("streamlit_") for e in entries), \
-        [e["scenario"] for e in entries if not e["scenario"].startswith("streamlit_")]
+    assert all(e["scenario"].startswith("streamlit_") for e in entries), [
+        e["scenario"] for e in entries if not e["scenario"].startswith("streamlit_")
+    ]
 
 
 def test_a_react_change_no_longer_selects_the_accessibility_scans():

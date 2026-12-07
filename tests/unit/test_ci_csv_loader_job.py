@@ -11,6 +11,7 @@ What must hold:
   * it runs ``csv_loader/tests`` through the strict accounting script and does not deselect the database tests;
   * the ``integration (postgres service)`` gate waits for it and reads its result.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -45,9 +46,12 @@ def test_it_has_its_own_postgres_and_tells_the_tool_where_it_is():
     assert job["services"]["postgres"]["image"].startswith("postgres:16")
     env = job["env"]
     for name in ("PG_HOST", "PG_PORT", "PG_USER", "PG_PASSWORD", "PG_DATABASE"):
-        assert name in env, f"{name} is what csv_loader/src/config.py reads; without it the database tests cannot connect"
+        assert name in env, (
+            f"{name} is what csv_loader/src/config.py reads; without it the database tests cannot connect"
+        )
     assert job["services"]["postgres"]["env"].get("POSTGRES_DB") == env["PG_DATABASE"], (
-        "the database the tool connects to must be created by the service")
+        "the database the tool connects to must be created by the service"
+    )
 
 
 def test_it_runs_the_tools_tests_through_the_strict_accounting_script():
@@ -61,20 +65,25 @@ def test_it_runs_the_tools_tests_through_the_strict_accounting_script():
 def test_it_does_not_deselect_the_database_tests():
     text = run_text(jobs()[JOB])
     assert "not integration" not in text and "-m unit" not in text, (
-        "the database tests are the ones that prove #349 and the staging and promotion code")
+        "the database tests are the ones that prove #349 and the staging and promotion code"
+    )
 
 
 def test_it_installs_the_tools_requirements_from_its_hashed_lock():
     """test_reproducible_builds.py requires hashed locks for CI installs; the tool has its own lock."""
     job = jobs()[JOB]
     install = [s for s in job["steps"] if "pip install" in (s.get("run") or "")]
-    assert install and all("--require-hashes" in s["run"] and "csv_loader/requirements.lock" in s["run"] for s in install)
+    assert install and all(
+        "--require-hashes" in s["run"] and "csv_loader/requirements.lock" in s["run"] for s in install
+    )
     assert not any("requirements.txt" in s["run"] for s in install), "install from the lock, not the range file"
     setup = next(s for s in job["steps"] if "setup-python" in (s.get("uses") or ""))
     assert "csv_loader/requirements.lock" in str(setup["with"].get("cache-dependency-path")), (
-        "a change to the tool's lock must refresh the pip cache")
+        "a change to the tool's lock must refresh the pip cache"
+    )
     assert setup["with"].get("python-version-file") == ".python-version" and "python-version" not in setup["with"], (
-        "one supported Python for CI (DECISIONS/2026-11-24-one-python-version.md)")
+        "one supported Python for CI (DECISIONS/2026-11-24-one-python-version.md)"
+    )
 
 
 def test_the_lock_exists_and_every_entry_in_it_is_hashed():

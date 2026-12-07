@@ -18,8 +18,9 @@ Revises: te0002
 Create Date: 2026-12-01
 """
 
-from alembic import op
 from psycopg2 import sql
+
+from alembic import op
 
 revision = "te0003"
 down_revision = "te0002"
@@ -27,9 +28,18 @@ branch_labels = None
 depends_on = None
 
 MUTABLE_TABLES = (
-    "organisations", "personnel", "test_programs", "temp_documents", "test_phases",
-    "requirements", "test_cases", "vcrm_entries", "test_events", "test_results",
-    "defect_reports", "evidence_artifacts",
+    "organisations",
+    "personnel",
+    "test_programs",
+    "temp_documents",
+    "test_phases",
+    "requirements",
+    "test_cases",
+    "vcrm_entries",
+    "test_events",
+    "test_results",
+    "defect_reports",
+    "evidence_artifacts",
 )
 
 _ORIGIN_DEFINITION = (
@@ -47,13 +57,19 @@ def upgrade() -> None:
     schema = _schema()
     cur = op.get_bind().connection.cursor()
     for table in MUTABLE_TABLES:
-        cur.execute(sql.SQL("ALTER TABLE {}.{} ADD COLUMN IF NOT EXISTS origin " + _ORIGIN_DEFINITION)
-                    .format(sql.Identifier(schema), sql.Identifier(table)))
+        cur.execute(
+            sql.SQL("ALTER TABLE {}.{} ADD COLUMN IF NOT EXISTS origin " + _ORIGIN_DEFINITION).format(
+                sql.Identifier(schema), sql.Identifier(table)
+            )
+        )
 
 
 def downgrade() -> None:
     schema = _schema()
     cur = op.get_bind().connection.cursor()
     for table in MUTABLE_TABLES:
-        cur.execute(sql.SQL("ALTER TABLE {}.{} DROP COLUMN IF EXISTS origin")
-                    .format(sql.Identifier(schema), sql.Identifier(table)))
+        cur.execute(
+            sql.SQL("ALTER TABLE {}.{} DROP COLUMN IF EXISTS origin").format(
+                sql.Identifier(schema), sql.Identifier(table)
+            )
+        )

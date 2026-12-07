@@ -4,6 +4,7 @@ The React app showed "This page didn't load" and nothing else. Streamlit's defau
 shows the person the message and the stack trace, which can carry a database host, a path or part of a query. The
 shipped config sets it to "none"; these tests check both the setting and what a person would see.
 """
+
 import tomllib
 from pathlib import Path
 
