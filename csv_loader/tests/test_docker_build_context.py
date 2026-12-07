@@ -12,6 +12,7 @@ No Docker daemon is needed. The check computes the files a build would copy: the
 context that holds credential files, minus what ``.dockerignore`` excludes. That is what ``docker run image ls -A`` would
 show for the copied layer. (Not run against a real daemon here: none was available.)
 """
+
 from __future__ import annotations
 
 import fnmatch
@@ -28,13 +29,34 @@ DOCKERIGNORE = ROOT / ".dockerignore"
 
 # What a home folder holds that must never reach an image.
 SENSITIVE = (
-    ".env", ".env.local", "config.local.env", ".ssh/id_rsa", ".ssh/known_hosts", ".aws/credentials", ".azure/accessTokens.json",
-    ".gnupg/private-keys.gpg", ".kube/config", ".docker/config.json", ".config/gcloud/credentials.db", "server.pem",
-    "deploy.key", "id_ed25519", "terraform.tfvars", "terraform.tfstate", ".git/config", "OneDrive/Desktop/notes.txt",
+    ".env",
+    ".env.local",
+    "config.local.env",
+    ".ssh/id_rsa",
+    ".ssh/known_hosts",
+    ".aws/credentials",
+    ".azure/accessTokens.json",
+    ".gnupg/private-keys.gpg",
+    ".kube/config",
+    ".docker/config.json",
+    ".config/gcloud/credentials.db",
+    "server.pem",
+    "deploy.key",
+    "id_ed25519",
+    "terraform.tfvars",
+    "terraform.tfstate",
+    ".git/config",
+    "OneDrive/Desktop/notes.txt",
 )
 # Files that are not credentials but are not the application either (data is mounted at run time, tests are not shipped).
-NOT_APPLICATION = ("input_data/users.csv", "reports/run/summary.json", "tests/test_config.py", "Downloads/report.pdf",
-                   "auto_migrate.py", "Dockerfile")
+NOT_APPLICATION = (
+    "input_data/users.csv",
+    "reports/run/summary.json",
+    "tests/test_config.py",
+    "Downloads/report.pdf",
+    "auto_migrate.py",
+    "Dockerfile",
+)
 APPLICATION = ("requirements.txt", "main.py", "config.yaml", "src/__init__.py", "src/config.py", "src/migrator.py")
 
 _COPY = re.compile(r"^\s*(COPY|ADD)\s+(?P<rest>.+?)\s*$", re.IGNORECASE)
@@ -96,11 +118,14 @@ def image_files(dockerfile_text: str, dockerignore_text: str, tmp: Path) -> set[
 
 # -- layer (a): the Dockerfile names what it copies ----------------------------------------------------------------------
 
+
 def test_the_dockerfile_copies_no_whole_folder_from_the_context_root():
     sources = copy_sources(DOCKERFILE.read_text(encoding="utf-8"))
     assert sources, "the parser found no COPY, so this check would pass on nothing"
     whole = [s for s in sources if s.strip() in (".", "./", "*", "./*", "/")]
-    assert not whole, f"COPY of the whole build context: {whole} (credentials in the home folder would go into the image)"
+    assert not whole, (
+        f"COPY of the whole build context: {whole} (credentials in the home folder would go into the image)"
+    )
 
 
 def test_the_dockerfile_copies_only_the_application_by_name():
@@ -126,6 +151,7 @@ def test_the_image_holds_the_application_and_not_the_data_tests_or_dev_tools(tmp
 
 # -- layer (b): .dockerignore keeps credentials out of the build context -------------------------------------------------
 
+
 def test_with_a_copy_everything_dockerfile_the_dockerignore_alone_still_excludes_every_credential(tmp_path):
     """Layer (b) alone: if someone puts back `COPY . .`, the build context still holds no credential."""
     copied = image_files("COPY . .\n", DOCKERIGNORE.read_text(encoding="utf-8"), tmp_path)
@@ -135,8 +161,21 @@ def test_with_a_copy_everything_dockerfile_the_dockerignore_alone_still_excludes
 
 def test_the_dockerignore_names_the_credential_folders():
     text = DOCKERIGNORE.read_text(encoding="utf-8")
-    for needed in (".ssh", ".aws", ".azure", ".gnupg", ".kube", ".docker", ".git", ".env", "*.pem", "*.key", "*.tfvars",
-                   "input_data", "reports"):
+    for needed in (
+        ".ssh",
+        ".aws",
+        ".azure",
+        ".gnupg",
+        ".kube",
+        ".docker",
+        ".git",
+        ".env",
+        "*.pem",
+        "*.key",
+        "*.tfvars",
+        "input_data",
+        "reports",
+    ):
         assert needed in text, f".dockerignore does not mention {needed}"
 
 

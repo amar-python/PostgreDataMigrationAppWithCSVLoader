@@ -340,7 +340,6 @@ The tree was formatted in one commit, listed in `.git-blame-ignore-revs`. GitHub
 git config blame.ignoreRevsFile .git-blame-ignore-revs
 ```
 
-`csv_loader/` is not formatted yet (`pyproject.toml` explains why); it is checked once it is.
 `./preflight.sh` (or `preflight.ps1`) warns if the hooks are not installed.
 
 ---

@@ -4,6 +4,7 @@ Every file under input_data/ is made-up data in the shape of the real files the 
 (customer or participant records) must never be committed here. The guard is deliberately simple: any e-mail address in
 a sample must be at an ``example.*`` domain, and nothing in input_data/ may be a file type other than the known samples.
 """
+
 from __future__ import annotations
 
 import re

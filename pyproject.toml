@@ -61,16 +61,14 @@ ignore_missing_imports = true
 line-length = 120          # the same as flake8's max-line-length (.flake8); a test keeps the two equal
 target-version = "py312"
 # Pages import their siblings as top-level modules (`import api_client`), and evals/runner.py imports gap_report the
-# same way; listing the folders here sorts those imports as first-party, as they are.
-src = [".", "streamlit_app", "evals"]
+# same way, as csv_loader/'s tests import auto_migrate and src (csv_loader/tests/conftest.py puts the folder on
+# the path); listing the folders here sorts those imports as first-party, as they are.
+src = [".", "streamlit_app", "evals", "csv_loader"]
 # Python files only. ruff would also format the Python examples inside Markdown, and the docs' examples are
 # written for reading, not run.
 include = ["*.py"]
 # Checked even when a file is passed by name, as scripts/lint.sh and pre-commit do.
 force-exclude = true
-# csv_loader/ is not formatted yet: five open PRs (#431-#435) change it, and reformatting under them would conflict
-# every one. It is formatted in a commit of its own once they have merged; remove this line then.
-extend-exclude = ["csv_loader"]
 
 [tool.ruff.lint]
 select = ["I"]             # import order only (isort's rules); everything else is flake8's job

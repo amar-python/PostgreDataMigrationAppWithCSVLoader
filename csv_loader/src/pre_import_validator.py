@@ -8,6 +8,7 @@ This module never raises on a bad input — every problem is recorded as a
 failed check on the returned StageResult so the orchestrator can decide what
 to do next.
 """
+
 from __future__ import annotations
 
 import csv
@@ -18,7 +19,6 @@ import pandas as pd
 
 from .config import JobConfig
 from .reporting import StageResult
-
 
 # UTF-8 byte-order mark, written by Excel and many other tools when saving as
 # "CSV UTF-8". We strip it so the first column header doesn't end up as
@@ -73,9 +73,9 @@ def _wrong_field_counts(path: Path, job: JobConfig) -> list[str]:
             reader = csv.reader(f, delimiter=job.delimiter)
             for row in reader:
                 if not row or (len(row) == 1 and not row[0].strip()):
-                    continue                      # a blank line is not a row
+                    continue  # a blank line is not a row
                 if expected is None:
-                    expected = len(row)           # the header row defines the width
+                    expected = len(row)  # the header row defines the width
                     continue
                 if len(row) != expected:
                     problems.append(f"line {reader.line_num}: {len(row)} fields, expected {expected}")
@@ -98,7 +98,8 @@ def validate_csv(job: JobConfig) -> Tuple[StageResult, Optional[pd.DataFrame]]:
     # 1. File exists and is readable
     if not path.exists():
         stage.record(
-            "file_exists", False,
+            "file_exists",
+            False,
             detail=f"CSV not found at {path}",
         )
         return stage, None
@@ -111,7 +112,8 @@ def validate_csv(job: JobConfig) -> Tuple[StageResult, Optional[pd.DataFrame]]:
         stage.record("encoding_readable", True, detail=job.encoding)
     except UnicodeDecodeError as e:
         stage.record(
-            "encoding_readable", False,
+            "encoding_readable",
+            False,
             detail=f"Cannot decode as {job.encoding}: {e}",
         )
         return stage, None
@@ -128,7 +130,8 @@ def validate_csv(job: JobConfig) -> Tuple[StageResult, Optional[pd.DataFrame]]:
             stage.record("delimiter_match", True, detail=job.delimiter)
         else:
             stage.record(
-                "delimiter_match", True,  # informational, not a failure
+                "delimiter_match",
+                True,  # informational, not a failure
                 detail=(
                     f"Sniffer suggests '{dialect.delimiter}' but config says "
                     f"'{job.delimiter}'. Treated as a warning; pandas parse "
@@ -137,9 +140,9 @@ def validate_csv(job: JobConfig) -> Tuple[StageResult, Optional[pd.DataFrame]]:
             )
     except (csv.Error, UnicodeDecodeError):
         stage.record(
-            "delimiter_match", True,
-            detail="Could not sniff (small file or unusual content); "
-                   "deferring to pandas parse",
+            "delimiter_match",
+            True,
+            detail="Could not sniff (small file or unusual content); deferring to pandas parse",
         )
 
     # 3b. #350: every row must have the header's number of fields. pandas raises only on rows with too MANY fields; a
@@ -150,7 +153,8 @@ def validate_csv(job: JobConfig) -> Tuple[StageResult, Optional[pd.DataFrame]]:
     if wrong:
         shown = "; ".join(wrong[:5]) + (f"; and {len(wrong) - 5} more" if len(wrong) > 5 else "")
         stage.record(
-            "row_shape_consistent", False,
+            "row_shape_consistent",
+            False,
             detail=f"{len(wrong)} row(s) with the wrong number of fields: {shown}",
         )
         return stage, None
@@ -160,23 +164,25 @@ def validate_csv(job: JobConfig) -> Tuple[StageResult, Optional[pd.DataFrame]]:
     #    because pandas would have raised before reaching the record call.
     try:
         col_names = [c.csv_name for c in job.columns] if not job.has_header else None
-        df = _open_csv(path, job.encoding, job.delimiter,
-                       has_header=job.has_header, columns=col_names)
+        df = _open_csv(path, job.encoding, job.delimiter, has_header=job.has_header, columns=col_names)
     except (pd.errors.ParserError, ValueError) as e:
         stage.record(
-            "row_shape_consistent", False,
+            "row_shape_consistent",
+            False,
             detail=f"pandas could not parse the CSV: {e}",
         )
         return stage, None
     except UnicodeDecodeError as e:
         stage.record(
-            "row_shape_consistent", False,
+            "row_shape_consistent",
+            False,
             detail=f"Decoding error during parse: {e}",
         )
         return stage, None
 
     stage.record(
-        "row_shape_consistent", True,
+        "row_shape_consistent",
+        True,
         detail=f"{len(df)} rows parsed without ragged-row errors",
         metric={"row_count": len(df)},
     )
@@ -189,7 +195,8 @@ def validate_csv(job: JobConfig) -> Tuple[StageResult, Optional[pd.DataFrame]]:
     extra = actual - expected
     if missing:
         stage.record(
-            "headers_complete", False,
+            "headers_complete",
+            False,
             detail=f"Missing columns in CSV: {sorted(missing)}",
         )
     else:
@@ -197,7 +204,8 @@ def validate_csv(job: JobConfig) -> Tuple[StageResult, Optional[pd.DataFrame]]:
 
     if extra:
         stage.record(
-            "no_unexpected_headers", False,
+            "no_unexpected_headers",
+            False,
             detail=f"Unexpected extra columns in CSV: {sorted(extra)}",
         )
     else:
@@ -229,9 +237,7 @@ def validate_csv(job: JobConfig) -> Tuple[StageResult, Optional[pd.DataFrame]]:
         stage.record(
             f"max_length.{col_spec.csv_name}",
             too_long == 0,
-            detail=(
-                f"{too_long} rows exceed max_length={col_spec.max_length}"
-            ),
+            detail=(f"{too_long} rows exceed max_length={col_spec.max_length}"),
             metric={"violations": too_long, "max_length": col_spec.max_length},
         )
 
