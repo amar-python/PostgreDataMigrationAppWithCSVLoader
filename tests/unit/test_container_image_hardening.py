@@ -89,9 +89,15 @@ def test_nothing_in_the_container_start_up_needs_npm():
     assert "exec node " in code
 
 
+# OpenSSL 3.5.9-1~deb13u1 in Debian 13: CVE-2026-107494 and CVE-2026-124709 (HIGH), fixed in 3.5.10-1~deb13u1.
+OPENSSL = ["libssl3t64", "openssl", "openssl-provider-legacy"]
+
+
 @pytest.mark.parametrize("image, packages", [
-    ("api.Dockerfile", ["zlib1g"]),
-    ("db.Dockerfile", ["zlib1g", "libgssapi-krb5-2", "libkrb5-3", "libk5crypto3", "libkrb5support0"]),
+    ("api.Dockerfile", ["zlib1g", "libzstd1", *OPENSSL]),
+    ("db.Dockerfile", ["zlib1g", "libzstd1", "libgssapi-krb5-2", "libkrb5-3", "libk5crypto3", "libkrb5support0",
+                       *OPENSSL]),
+    ("streamlit.Dockerfile", ["zlib1g", "libzstd1", *OPENSSL]),
 ])
 def test_the_debian_packages_the_scan_flagged_are_upgraded(image, packages):
     items = joined(dockerfile(image))
