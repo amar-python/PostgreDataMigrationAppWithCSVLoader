@@ -11,6 +11,7 @@ What must hold (no database needed):
   * the path ``auto_migrate`` writes for a new file is relative to ``config.yaml`` and, once read back by ``load_jobs``,
     points at that file.
 """
+
 from __future__ import annotations
 
 import shutil
@@ -41,9 +42,12 @@ def test_every_job_in_config_yaml_points_at_files_that_exist(config_path):
 
 def test_every_job_path_is_inside_input_data_next_to_config_yaml(config_path):
     input_dir = (config_path.parent / "input_data").resolve()
-    outside = [f"{job.name}.{label}: {path}" for job in load_jobs(config_path)
-               for label, path in (("source_csv", job.source_csv), ("schema_file", job.schema_file))
-               if input_dir not in Path(path).resolve().parents]
+    outside = [
+        f"{job.name}.{label}: {path}"
+        for job in load_jobs(config_path)
+        for label, path in (("source_csv", job.source_csv), ("schema_file", job.schema_file))
+        if input_dir not in Path(path).resolve().parents
+    ]
     assert not outside, "paths outside input_data/:\n  " + "\n  ".join(outside)
 
 
@@ -78,10 +82,13 @@ def test_a_job_written_by_auto_migrate_points_at_its_file_when_read_back(tmp_pat
     config.write_text("jobs:\n", encoding="utf-8")
     monkeypatch.setattr(auto_migrate, "CONFIG_PATH", config)
 
-    columns = [{"csv_name": "id", "db_column": "id", "type": "integer", "nullable": False},
-               {"csv_name": "total", "db_column": "total", "type": "integer", "nullable": True}]
-    auto_migrate.append_job_to_config("orders", auto_migrate.config_relative(csv), auto_migrate.config_relative(schema),
-                                      columns, "id")
+    columns = [
+        {"csv_name": "id", "db_column": "id", "type": "integer", "nullable": False},
+        {"csv_name": "total", "db_column": "total", "type": "integer", "nullable": True},
+    ]
+    auto_migrate.append_job_to_config(
+        "orders", auto_migrate.config_relative(csv), auto_migrate.config_relative(schema), columns, "id"
+    )
 
     (job,) = load_jobs(config)
     assert job.source_csv == csv.resolve() and job.source_csv.is_file()

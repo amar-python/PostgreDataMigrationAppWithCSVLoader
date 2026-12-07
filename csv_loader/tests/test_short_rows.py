@@ -13,6 +13,7 @@ What must hold:
   * it holds with and without a header row;
   * the loader itself refuses a short row too (defence in depth, for a caller that skips the pre-import check).
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -32,15 +33,25 @@ GOOD = "1,a@example.com,A Example,2024-01-01,US,1.00"
 
 def job_for(csv: Path, *, has_header: bool = True, delimiter: str = ",") -> JobConfig:
     return JobConfig(
-        name="shape", source_csv=csv, target_table="users", schema_file=ROOT / "input_data" / "users_schema.sql",
-        delimiter=delimiter, encoding="utf-8", has_header=has_header, null_values=["", "NULL", "N/A", "null"],
-        columns=[ColumnSpec("id", "id", "integer", nullable=False),
-                 ColumnSpec("email", "email", "text", nullable=False, max_length=255),
-                 ColumnSpec("full_name", "full_name", "text", nullable=False, max_length=200),
-                 ColumnSpec("signup_date", "signup_date", "date", nullable=False),
-                 ColumnSpec("country", "country", "text", nullable=True, max_length=2),
-                 ColumnSpec("lifetime_value", "lifetime_value", "numeric", nullable=True)],
-        primary_key="id", thresholds=Thresholds(min_rows=1))
+        name="shape",
+        source_csv=csv,
+        target_table="users",
+        schema_file=ROOT / "input_data" / "users_schema.sql",
+        delimiter=delimiter,
+        encoding="utf-8",
+        has_header=has_header,
+        null_values=["", "NULL", "N/A", "null"],
+        columns=[
+            ColumnSpec("id", "id", "integer", nullable=False),
+            ColumnSpec("email", "email", "text", nullable=False, max_length=255),
+            ColumnSpec("full_name", "full_name", "text", nullable=False, max_length=200),
+            ColumnSpec("signup_date", "signup_date", "date", nullable=False),
+            ColumnSpec("country", "country", "text", nullable=True, max_length=2),
+            ColumnSpec("lifetime_value", "lifetime_value", "numeric", nullable=True),
+        ],
+        primary_key="id",
+        thresholds=Thresholds(min_rows=1),
+    )
 
 
 def shape_check(stage):
@@ -92,16 +103,26 @@ def test_an_empty_value_is_not_a_missing_field(tmp_path):
 
 @pytest.mark.unit
 def test_blank_lines_between_rows_are_not_short_rows(tmp_path):
-    stage, df = validate_csv(job_for(write(tmp_path, HEADER, GOOD, "", "2,b@example.com,B Example,2024-01-02,GB,2.00", "")))
+    stage, df = validate_csv(
+        job_for(write(tmp_path, HEADER, GOOD, "", "2,b@example.com,B Example,2024-01-02,GB,2.00", ""))
+    )
     assert shape_check(stage).passed, shape_check(stage).detail
     assert len(df) == 2
 
 
 @pytest.mark.unit
 def test_a_quoted_field_with_a_comma_or_a_newline_is_one_field(tmp_path):
-    stage, df = validate_csv(job_for(write(
-        tmp_path, HEADER, GOOD, '2,b@example.com,"B, Example",2024-01-02,GB,2.00',
-        '3,c@example.com,"C\nExample",2024-01-03,AU,3.00')))
+    stage, df = validate_csv(
+        job_for(
+            write(
+                tmp_path,
+                HEADER,
+                GOOD,
+                '2,b@example.com,"B, Example",2024-01-02,GB,2.00',
+                '3,c@example.com,"C\nExample",2024-01-03,AU,3.00',
+            )
+        )
+    )
     assert shape_check(stage).passed, shape_check(stage).detail
     assert len(df) == 3
 
@@ -125,6 +146,7 @@ def test_a_tab_separated_short_row_is_rejected(tmp_path):
 def test_the_loader_itself_refuses_a_short_row(pg_conn, fresh_target_table, users_job):
     """Defence in depth: a caller that goes straight to the loader must not get NULLs either."""
     from dataclasses import replace
+
     job = replace(users_job, source_csv=EDGE / "users_short.csv")
     ensure_staging_table(pg_conn, job)
     with pytest.raises(RuntimeError, match=r"line 3.*wrong number of fields"):
@@ -138,6 +160,7 @@ def test_the_loader_itself_refuses_a_short_row(pg_conn, fresh_target_table, user
 @pytest.mark.integration
 def test_the_loader_still_loads_a_file_with_empty_trailing_values(pg_conn, fresh_target_table, users_job, tmp_path):
     from dataclasses import replace
+
     path = write(tmp_path, HEADER, GOOD, "2,b@example.com,B Example,2024-01-02,,")
     job = replace(users_job, source_csv=path)
     ensure_staging_table(pg_conn, job)

@@ -7,6 +7,7 @@ Tests are split into two tiers:
 * Integration tests require a running PostgreSQL. They are gated behind the
   `integration` marker. To skip them: `pytest -m "not integration"`.
 """
+
 from __future__ import annotations
 
 import sys
@@ -48,6 +49,7 @@ def users_job(jobs) -> JobConfig:
 
 # ----------------------------- DB fixtures -----------------------------------
 
+
 def _can_connect() -> bool:
     """Cheap probe so we can skip the integration suite if no DB is available."""
     try:
@@ -72,6 +74,7 @@ def pg_conn(db_available):
     if not db_available:
         pytest.skip("PostgreSQL not reachable; set PG_* env vars and start the DB")
     import psycopg2
+
     cfg = load_db_config()
     conn = psycopg2.connect(**cfg.connect_kwargs())
     try:

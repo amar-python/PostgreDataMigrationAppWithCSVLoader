@@ -17,6 +17,7 @@ What must hold:
   * a value the target's scale would change (1250.555 into NUMERIC(12,2)) blocks the job and leaves the target empty;
   * a value that fits (1250.55) loads and reads back unchanged.
 """
+
 from __future__ import annotations
 
 from decimal import Decimal
@@ -48,12 +49,14 @@ CREATE TABLE {TABLE} (
 @pytest.fixture
 def table(pg_conn):
     """The probe table, dropped before and after (and the staging table with it)."""
+
     def drop():
         pg_conn.rollback()
         with pg_conn.cursor() as cur:
             cur.execute(f'DROP TABLE IF EXISTS "{TABLE}_staging" CASCADE')
             cur.execute(f'DROP TABLE IF EXISTS "{TABLE}" CASCADE')
         pg_conn.commit()
+
     drop()
     with pg_conn.cursor() as cur:
         cur.execute(DDL)
@@ -68,15 +71,25 @@ def make_job(tmp_path: Path, rows: list[str]) -> JobConfig:
     schema = tmp_path / "types_schema.sql"
     schema.write_text(DDL, encoding="utf-8")
     return JobConfig(
-        name="types", source_csv=csv, target_table=TABLE, schema_file=schema, delimiter=",", encoding="utf-8",
-        has_header=True, null_values=["", "NULL"],
-        columns=[ColumnSpec("id", "id", "integer", nullable=False),
-                 ColumnSpec("price", "price", "numeric", nullable=False),
-                 ColumnSpec("code", "code", "text", nullable=False, max_length=2),
-                 ColumnSpec("label", "label", "text", nullable=True, max_length=20),
-                 ColumnSpec("note", "note", "text", nullable=True),
-                 ColumnSpec("ratio", "ratio", "numeric", nullable=True)],
-        primary_key="id", thresholds=Thresholds(min_rows=1))
+        name="types",
+        source_csv=csv,
+        target_table=TABLE,
+        schema_file=schema,
+        delimiter=",",
+        encoding="utf-8",
+        has_header=True,
+        null_values=["", "NULL"],
+        columns=[
+            ColumnSpec("id", "id", "integer", nullable=False),
+            ColumnSpec("price", "price", "numeric", nullable=False),
+            ColumnSpec("code", "code", "text", nullable=False, max_length=2),
+            ColumnSpec("label", "label", "text", nullable=True, max_length=20),
+            ColumnSpec("note", "note", "text", nullable=True),
+            ColumnSpec("ratio", "ratio", "numeric", nullable=True),
+        ],
+        primary_key="id",
+        thresholds=Thresholds(min_rows=1),
+    )
 
 
 def column_types(pg_conn, table_name: str) -> dict[str, tuple[str, bool]]:
@@ -84,14 +97,22 @@ def column_types(pg_conn, table_name: str) -> dict[str, tuple[str, bool]]:
     with pg_conn.cursor() as cur:
         cur.execute(
             "SELECT a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull FROM pg_attribute a "
-            "WHERE a.attrelid = %s::regclass AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum", (table_name,))
+            "WHERE a.attrelid = %s::regclass AND a.attnum > 0 AND NOT a.attisdropped ORDER BY a.attnum",
+            (table_name,),
+        )
         return {name: (typ, notnull) for name, typ, notnull in cur.fetchall()}
 
 
 def test_the_target_really_has_the_exact_types_this_test_relies_on(pg_conn, table):
     types = {k: v[0] for k, v in column_types(pg_conn, table).items()}
-    assert types == {"id": "integer", "price": "numeric(12,2)", "code": "character(2)",
-                     "label": "character varying(20)", "note": "text", "ratio": "numeric"}
+    assert types == {
+        "id": "integer",
+        "price": "numeric(12,2)",
+        "code": "character(2)",
+        "label": "character varying(20)",
+        "note": "text",
+        "ratio": "numeric",
+    }
 
 
 def test_staging_has_the_exact_types_of_the_target(pg_conn, table, tmp_path):
@@ -99,7 +120,8 @@ def test_staging_has_the_exact_types_of_the_target(pg_conn, table, tmp_path):
     ensure_staging_table(pg_conn, job)
     target, staging = column_types(pg_conn, table), column_types(pg_conn, f"{table}_staging")
     assert {k: v[0] for k, v in staging.items()} == {k: v[0] for k, v in target.items()}, (
-        "staging lost precision, scale or length: it must be built from format_type, not information_schema.data_type")
+        "staging lost precision, scale or length: it must be built from format_type, not information_schema.data_type"
+    )
 
 
 def test_staging_does_not_copy_not_null(pg_conn, table, tmp_path):

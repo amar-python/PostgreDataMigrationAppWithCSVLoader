@@ -5,6 +5,7 @@ Each migration run produces:
   * A per-job JSON result file under `reports/<run_id>/<job_name>.json`
   * A run-level summary `reports/<run_id>/summary.json`
 """
+
 from __future__ import annotations
 
 import json
@@ -19,7 +20,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-
 REPORT_DIR = Path(os.getenv("REPORT_DIR", "./reports"))
 MAX_REPORT_RUNS = int(os.getenv("MAX_REPORT_RUNS", "5"))
 
@@ -27,6 +27,7 @@ MAX_REPORT_RUNS = int(os.getenv("MAX_REPORT_RUNS", "5"))
 @dataclass
 class CheckResult:
     """A single named check inside a stage."""
+
     name: str
     passed: bool
     detail: str = ""
@@ -36,12 +37,12 @@ class CheckResult:
 @dataclass
 class StageResult:
     """One stage of the validation pipeline (e.g. pre_import, schema, integrity)."""
+
     stage: str
     passed: bool = True
     checks: List[CheckResult] = field(default_factory=list)
 
-    def record(self, name: str, passed: bool, detail: str = "",
-               metric: Optional[Dict[str, Any]] = None) -> CheckResult:
+    def record(self, name: str, passed: bool, detail: str = "", metric: Optional[Dict[str, Any]] = None) -> CheckResult:
         result = CheckResult(name=name, passed=passed, detail=detail, metric=metric)
         self.checks.append(result)
         if not passed:
@@ -89,9 +90,7 @@ class Reporter:
     """Top-level reporting facade for a migration run."""
 
     def __init__(self, run_id: Optional[str] = None) -> None:
-        self.run_id = run_id or datetime.now(timezone.utc).strftime(
-            "%Y%m%dT%H%M%SZ"
-        ) + "-" + uuid.uuid4().hex[:6]
+        self.run_id = run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:6]
         self.run_dir = REPORT_DIR / self.run_id
         self.log_dir = REPORT_DIR / "logs"
         self.run_dir.mkdir(parents=True, exist_ok=True)
@@ -139,7 +138,9 @@ class Reporter:
             json.dump(report.to_dict(), f, indent=2)
         self.logger.info(
             "Job %s finished: success=%s, report=%s",
-            report.job_name, report.success, out,
+            report.job_name,
+            report.success,
+            out,
         )
 
     def write_summary(self) -> Path:
@@ -160,10 +161,7 @@ class Reporter:
     def _prune_old_runs(self) -> None:
         """Keep only the most recent MAX_REPORT_RUNS report directories and logs."""
         run_pattern = re.compile(r"^\d{8}T\d{6}Z-[0-9a-f]{6}$")
-        run_dirs = sorted(
-            d for d in REPORT_DIR.iterdir()
-            if d.is_dir() and run_pattern.match(d.name)
-        )
+        run_dirs = sorted(d for d in REPORT_DIR.iterdir() if d.is_dir() and run_pattern.match(d.name))
         if len(run_dirs) <= MAX_REPORT_RUNS:
             return
         for old_dir in run_dirs[:-MAX_REPORT_RUNS]:
