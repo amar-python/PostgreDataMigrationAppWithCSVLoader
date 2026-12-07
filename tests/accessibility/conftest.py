@@ -237,7 +237,8 @@ STREAMLIT_APP = ROOT / "streamlit_app"
 @pytest.fixture(scope="session")
 def stub_api_url():
     """A local HTTP server answering with stub_api's data (any method). Sign in with stub_api.STREAMLIT_PASSWORD."""
-    responses = {**stub_api.default_responses(), "/api/csv/uploads": stub_api.UPLOADS}
+    responses = {**stub_api.default_responses(), "/api/csv/uploads": stub_api.UPLOADS,
+                 "/api/audit/events": stub_api.AUDIT_EVENTS}
 
     class Handler(BaseHTTPRequestHandler):
         def _answer(self):
