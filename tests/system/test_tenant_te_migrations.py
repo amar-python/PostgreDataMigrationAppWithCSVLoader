@@ -52,7 +52,7 @@ _PROGRAM_TABLES = ("test_cases", "test_events", "vcrm_entries", "test_results")
 class TheChain(unittest.TestCase):
     def test_it_is_linear_and_starts_at_the_baseline(self):
         script = ScriptDirectory.from_config(_te_config("unused"))
-        self.assertEqual([r.revision for r in script.walk_revisions()], ["te0002", "te0001"])
+        self.assertEqual([r.revision for r in script.walk_revisions()], ["te0003", "te0002", "te0001"])
         self.assertEqual(TE_BASELINE, "te0001")
 
     def test_both_copies_of_the_schema_file_stamp_the_head(self):
@@ -351,7 +351,7 @@ class TenantTeSchemaUpgrades(unittest.TestCase):
         """The reproduction in #184: change the T&E tables after a tenant exists and it must get the change.
 
         A throwaway migration, te9001, is added on top of the real chain (in a temporary copy of it).
-        The template is still at te0002, so a new tenant is cloned from it and brought forward too.
+        The template is still at te0003, so a new tenant is cloned from it and brought forward too.
         """
         existing = self.slug
         migrate_tenant(existing)
@@ -361,7 +361,7 @@ class TenantTeSchemaUpgrades(unittest.TestCase):
                 ROOT / "alembic_te", chain, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__")
             )
             (chain / "versions" / "te9001_demo.py").write_text(
-                'from alembic import op\nrevision = "te9001"\ndown_revision = "te0002"\n'
+                'from alembic import op\nrevision = "te9001"\ndown_revision = "te0003"\n'
                 "branch_labels = None\ndepends_on = None\n\n\ndef upgrade():\n"
                 '    schema = op.get_context().opts["version_table_schema"]\n'
                 "    op.execute(f'ALTER TABLE \"{schema}\".organisations ADD COLUMN demo_note TEXT')\n\n\n"

@@ -40,6 +40,7 @@ LOCKS = {
         "requirements-a11y.txt",
         "streamlit_app/requirements.txt",
     ],
+    "csv_loader/requirements.lock": ["csv_loader/requirements.txt"],
 }
 
 
@@ -89,8 +90,12 @@ def test_dependabot_covers_pip_actions_npm_and_docker():
     assert "/" in dirs.get("github-actions", set())
     # Every directory holding a manifest is watched, found from the tree rather than listed here: a hand-kept list
     # missed csv_loader/ (requirements.txt and a Dockerfile) when that tool was imported.
-    tracked = [ROOT / p for p in subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True,
-                                                check=True).stdout.splitlines()]
+    tracked = [
+        ROOT / p
+        for p in subprocess.run(
+            ["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True
+        ).stdout.splitlines()
+    ]
     wanted = {
         "pip": [p for p in tracked if re.fullmatch(r"requirements[\w.-]*\.txt", p.name)],
         "npm": [p for p in tracked if p.name == "package.json"],

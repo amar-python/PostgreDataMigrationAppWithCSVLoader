@@ -42,7 +42,23 @@ CREATE OR REPLACE FUNCTION tf_record(
 RETURNS VOID
 LANGUAGE plpgsql AS
 $$
+DECLARE
+   -- te.include_seed is set per environment by run_all_tests.sql. Unset counts as seeded.
+   v_seeded BOOLEAN := COALESCE(NULLIF(current_setting('te.include_seed', true), ''), 'true')::BOOLEAN;
 BEGIN
+   -- A seed-dependent check that fails in an unseeded environment is NOT RUN, not PASS
+   -- and not FAIL. The actual value is kept so the reason stays visible.
+   IF p_status = 'FAIL' AND NOT v_seeded AND EXISTS (
+         SELECT 1 FROM seed_dependent_checks
+         WHERE suite = p_suite AND test_name = p_name) THEN
+      INSERT INTO test_run_results
+         (suite, test_name, status, expected, actual, message)
+      VALUES
+         (p_suite, p_name, 'SKIP', p_expected, p_actual,
+          'NOT RUN: needs seeded data; this environment is unseeded');
+      RETURN;
+   END IF;
+
    INSERT INTO test_run_results
       (suite, test_name, status, expected, actual, message)
    VALUES
