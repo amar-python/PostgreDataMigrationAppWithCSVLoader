@@ -44,8 +44,8 @@ test-evals:
 test-e2e:
 	pytest -m "e2e or integration or parity" tests/ -v
 
-# All: every test tier including evals. Accessibility scans need a browser and the
-# frontend, so they run on their own: `make test-accessibility` (tests/accessibility/README.md).
+# All: every test tier including evals. Accessibility scans need a browser and Streamlit, so
+# they run on their own: `make test-accessibility` (tests/accessibility/README.md).
 # Mirrors: bun run test:evals:all
 test-all:
 	pytest tests/ -m "not accessibility" $(COVERAGE_SCOPE) --cov-report=term-missing
