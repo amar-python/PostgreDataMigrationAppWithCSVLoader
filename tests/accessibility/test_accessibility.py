@@ -172,3 +172,29 @@ def test_streamlit_imported_files(streamlit_page, scan):
     page.get_by_role("link", name="Imported files").click()
     _shows(page, "customers.csv")  # stub_api.FILES
     scan(page, "streamlit_imported_files")
+
+
+def test_streamlit_upload_with_a_file_chosen(streamlit_page, scan):
+    """The state the React mapping dialog scan covered: a file chosen, its preview and the rename and type widgets."""
+    page = streamlit_page()
+    page.get_by_role("link", name="Upload").click()
+    page.get_by_role("heading", name="Upload").first.wait_for(state="visible", timeout=TIMEOUT_MS)
+    page.locator("input[type=file]").set_input_files(files=[CSV])
+    _shows(page, "2 columns")
+    scan(page, "streamlit_upload_file_chosen")
+
+
+def test_streamlit_server_audit_events(streamlit_page, scan):
+    """The second view of the history page, the one the React audit log scans covered."""
+    page = streamlit_page()
+    page.get_by_role("link", name="Import history").click()
+    page.get_by_text("Server audit events", exact=True).click()
+    _shows(page, "2 events")
+    scan(page, "streamlit_audit_events")
+
+
+def test_streamlit_change_password(streamlit_page, scan):
+    page = streamlit_page()
+    page.get_by_role("link", name="Change password").click()
+    page.get_by_role("heading", name="Change password").first.wait_for(state="visible", timeout=TIMEOUT_MS)
+    scan(page, "streamlit_change_password")
