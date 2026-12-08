@@ -74,9 +74,36 @@ _BOOL_FALSE = {"false", "f", "no", "n", "0"}
 _IDENT_RE = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
 
 
+_DELIMITERS = ",;\t|"
+
+
+def detect_delimiter(text: str) -> str:
+    """Pick the delimiter from the header line: comma if it has one, else the most frequent of ``; tab |``.
+
+    Only characters outside double quotes count. A header with no candidate at all (one column) is read as comma.
+    Decided from the header alone, so a file whose header has a comma parses exactly as before.
+    """
+    counts = dict.fromkeys(_DELIMITERS, 0)
+    in_quotes = False
+    for ch in text[1:] if text.startswith("﻿") else text:
+        if ch == '"':
+            in_quotes = not in_quotes
+        elif in_quotes:
+            continue
+        elif ch in "\r\n":
+            break
+        elif ch in counts:
+            counts[ch] += 1
+    if counts[","]:
+        return ","
+    best = max(_DELIMITERS[1:], key=lambda d: counts[d])
+    return best if counts[best] else ","
+
+
 def parse_csv(text: str, max_rows: int | None = None) -> list[list[str]]:
     """Parse CSV handling quoted fields, escaped quotes and embedded newlines.
 
+    The delimiter comes from :func:`detect_delimiter` (comma, semicolon, tab or pipe).
     ``max_rows`` stops after that many rows (the preview needs only the first ones).
     """
     rows: list[list[str]] = []
@@ -84,6 +111,7 @@ def parse_csv(text: str, max_rows: int | None = None) -> list[list[str]]:
     row: list[str] = []
     in_quotes = False
     src = text[1:] if text.startswith("﻿") else text
+    delimiter = detect_delimiter(src)
     i = 0
     n = len(src)
     while i < n:
@@ -104,7 +132,7 @@ def parse_csv(text: str, max_rows: int | None = None) -> list[list[str]]:
             in_quotes = True
             i += 1
             continue
-        if ch == ",":
+        if ch == delimiter:
             row.append(field)
             field = ""
             i += 1
