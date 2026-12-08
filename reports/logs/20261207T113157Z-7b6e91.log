@@ -1,0 +1,5 @@
+2026-12-07 22:31:57 | INFO    | migrator.20261207T113157Z-7b6e91 | === Starting job: types ===
+2026-12-07 22:31:57 | INFO    | migrator.20261207T113157Z-7b6e91 | Staging table cli03_types_staging ready
+2026-12-07 22:31:57 | INFO    | migrator.20261207T113157Z-7b6e91 | Loaded /tmp/pytest-of-root/pytest-2/test_a_value_the_target_scale_0/types.csv -> cli03_types_staging: csv=1 staging=1
+2026-12-07 22:31:57 | ERROR   | migrator.20261207T113157Z-7b6e91 | Integrity failures for types; refusing to promote
+2026-12-07 22:31:57 | INFO    | migrator.20261207T113157Z-7b6e91 | Job types finished: success=False, report=reports/20261207T113157Z-7b6e91/types.json

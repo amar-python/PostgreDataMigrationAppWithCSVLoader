@@ -1,0 +1,5 @@
+2026-12-07 22:31:57 | INFO    | migrator.20261207T113157Z-952f16 | === Starting job: types ===
+2026-12-07 22:31:57 | INFO    | migrator.20261207T113157Z-952f16 | Staging table cli03_types_staging ready
+2026-12-07 22:31:57 | INFO    | migrator.20261207T113157Z-952f16 | Loaded /tmp/pytest-of-root/pytest-2/test_a_char_column_loads0/types.csv -> cli03_types_staging: csv=2 staging=2
+2026-12-07 22:31:57 | INFO    | migrator.20261207T113157Z-952f16 | Promoted cli03_types_staging into cli03_types; target now has 2 rows
+2026-12-07 22:31:57 | INFO    | migrator.20261207T113157Z-952f16 | Job types finished: success=True, report=reports/20261207T113157Z-952f16/types.json

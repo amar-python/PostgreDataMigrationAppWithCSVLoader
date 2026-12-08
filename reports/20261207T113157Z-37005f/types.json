@@ -1,0 +1,327 @@
+{
+  "job_name": "types",
+  "started_at": "2026-12-07T11:31:57.819782+00:00",
+  "finished_at": "2026-12-07T11:31:57.854052+00:00",
+  "success": true,
+  "rows_in_csv": 1,
+  "rows_in_staging": 1,
+  "rows_in_target": 1,
+  "error": null,
+  "stages": [
+    {
+      "stage": "pre_import",
+      "passed": true,
+      "checks": [
+        {
+          "name": "file_exists",
+          "passed": true,
+          "detail": "/tmp/pytest-of-root/pytest-2/test_a_value_that_fits_loads_a0/types.csv",
+          "metric": null
+        },
+        {
+          "name": "encoding_readable",
+          "passed": true,
+          "detail": "utf-8",
+          "metric": null
+        },
+        {
+          "name": "delimiter_match",
+          "passed": true,
+          "detail": ",",
+          "metric": null
+        },
+        {
+          "name": "row_shape_consistent",
+          "passed": true,
+          "detail": "1 rows parsed without ragged-row errors",
+          "metric": {
+            "row_count": 1
+          }
+        },
+        {
+          "name": "headers_complete",
+          "passed": true,
+          "detail": "",
+          "metric": null
+        },
+        {
+          "name": "no_unexpected_headers",
+          "passed": true,
+          "detail": "",
+          "metric": null
+        },
+        {
+          "name": "non_null_required.id",
+          "passed": true,
+          "detail": "0/1 null (0.00%)",
+          "metric": {
+            "null_count": 0,
+            "null_pct": 0.0
+          }
+        },
+        {
+          "name": "non_null_required.price",
+          "passed": true,
+          "detail": "0/1 null (0.00%)",
+          "metric": {
+            "null_count": 0,
+            "null_pct": 0.0
+          }
+        },
+        {
+          "name": "non_null_required.code",
+          "passed": true,
+          "detail": "0/1 null (0.00%)",
+          "metric": {
+            "null_count": 0,
+            "null_pct": 0.0
+          }
+        },
+        {
+          "name": "max_length.code",
+          "passed": true,
+          "detail": "0 rows exceed max_length=2",
+          "metric": {
+            "violations": 0,
+            "max_length": 2
+          }
+        },
+        {
+          "name": "max_length.label",
+          "passed": true,
+          "detail": "0 rows exceed max_length=20",
+          "metric": {
+            "violations": 0,
+            "max_length": 20
+          }
+        },
+        {
+          "name": "min_rows",
+          "passed": true,
+          "detail": "1 rows (min required: 1)",
+          "metric": {
+            "row_count": 1,
+            "min_rows": 1
+          }
+        }
+      ]
+    },
+    {
+      "stage": "schema",
+      "passed": true,
+      "checks": [
+        {
+          "name": "target_table_exists",
+          "passed": true,
+          "detail": "cli03_types",
+          "metric": null
+        },
+        {
+          "name": "column_present.id",
+          "passed": true,
+          "detail": "",
+          "metric": null
+        },
+        {
+          "name": "type_match.id",
+          "passed": true,
+          "detail": "configured=integer, live=integer, accepted=['bigint', 'integer', 'smallint']",
+          "metric": null
+        },
+        {
+          "name": "nullability_match.id",
+          "passed": true,
+          "detail": "configured nullable=False, live nullable=False",
+          "metric": null
+        },
+        {
+          "name": "column_present.price",
+          "passed": true,
+          "detail": "",
+          "metric": null
+        },
+        {
+          "name": "type_match.price",
+          "passed": true,
+          "detail": "configured=numeric, live=numeric, accepted=['double precision', 'numeric', 'real']",
+          "metric": null
+        },
+        {
+          "name": "nullability_match.price",
+          "passed": true,
+          "detail": "configured nullable=False, live nullable=False",
+          "metric": null
+        },
+        {
+          "name": "column_present.code",
+          "passed": true,
+          "detail": "",
+          "metric": null
+        },
+        {
+          "name": "type_match.code",
+          "passed": true,
+          "detail": "configured=text, live=character, accepted=['character', 'character varying', 'text']",
+          "metric": null
+        },
+        {
+          "name": "nullability_match.code",
+          "passed": true,
+          "detail": "configured nullable=False, live nullable=False",
+          "metric": null
+        },
+        {
+          "name": "max_length_compatible.code",
+          "passed": true,
+          "detail": "configured max_length=2, live char_maximum_length=2",
+          "metric": null
+        },
+        {
+          "name": "column_present.label",
+          "passed": true,
+          "detail": "",
+          "metric": null
+        },
+        {
+          "name": "type_match.label",
+          "passed": true,
+          "detail": "configured=text, live=character varying, accepted=['character', 'character varying', 'text']",
+          "metric": null
+        },
+        {
+          "name": "nullability_match.label",
+          "passed": true,
+          "detail": "configured nullable=True, live nullable=True",
+          "metric": null
+        },
+        {
+          "name": "max_length_compatible.label",
+          "passed": true,
+          "detail": "configured max_length=20, live char_maximum_length=20",
+          "metric": null
+        },
+        {
+          "name": "column_present.note",
+          "passed": true,
+          "detail": "",
+          "metric": null
+        },
+        {
+          "name": "type_match.note",
+          "passed": true,
+          "detail": "configured=text, live=text, accepted=['character', 'character varying', 'text']",
+          "metric": null
+        },
+        {
+          "name": "nullability_match.note",
+          "passed": true,
+          "detail": "configured nullable=True, live nullable=True",
+          "metric": null
+        },
+        {
+          "name": "column_present.ratio",
+          "passed": true,
+          "detail": "",
+          "metric": null
+        },
+        {
+          "name": "type_match.ratio",
+          "passed": true,
+          "detail": "configured=numeric, live=numeric, accepted=['double precision', 'numeric', 'real']",
+          "metric": null
+        },
+        {
+          "name": "nullability_match.ratio",
+          "passed": true,
+          "detail": "configured nullable=True, live nullable=True",
+          "metric": null
+        }
+      ]
+    },
+    {
+      "stage": "integrity",
+      "passed": true,
+      "checks": [
+        {
+          "name": "row_count_parity",
+          "passed": true,
+          "detail": "csv=1, staging=1, dropped=0 (0.00%)",
+          "metric": {
+            "csv_rows": 1,
+            "staging_rows": 1,
+            "dropped": 0,
+            "dropped_pct": 0.0
+          }
+        },
+        {
+          "name": "db_not_null.id",
+          "passed": true,
+          "detail": "0 null rows in required column",
+          "metric": {
+            "null_count": 0
+          }
+        },
+        {
+          "name": "db_not_null.price",
+          "passed": true,
+          "detail": "0 null rows in required column",
+          "metric": {
+            "null_count": 0
+          }
+        },
+        {
+          "name": "db_not_null.code",
+          "passed": true,
+          "detail": "0 null rows in required column",
+          "metric": {
+            "null_count": 0
+          }
+        },
+        {
+          "name": "no_duplicate_pk",
+          "passed": true,
+          "detail": "0 duplicate id groups in staging",
+          "metric": {
+            "duplicate_groups": 0
+          }
+        },
+        {
+          "name": "column_value_match.id",
+          "passed": true,
+          "detail": "All 1 values match",
+          "metric": null
+        },
+        {
+          "name": "column_value_match.price",
+          "passed": true,
+          "detail": "All 1 values match",
+          "metric": null
+        },
+        {
+          "name": "column_value_match.code",
+          "passed": true,
+          "detail": "All 1 values match",
+          "metric": null
+        },
+        {
+          "name": "column_value_match.label",
+          "passed": true,
+          "detail": "All 1 values match",
+          "metric": null
+        },
+        {
+          "name": "column_value_match.note",
+          "passed": true,
+          "detail": "All 1 values match",
+          "metric": null
+        },
+        {
+          "name": "column_value_match.ratio",
+          "passed": true,
+          "detail": "All 1 values match",
+          "metric": null
+        }
+      ]
+    }
+  ]
+}
