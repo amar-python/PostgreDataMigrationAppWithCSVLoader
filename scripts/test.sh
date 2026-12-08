@@ -48,7 +48,7 @@ record() {
 
 echo
 echo "${C}===========================================================${X}"
-echo "${C} PostgreDataMigrationApp - test${X}"
+echo "${C} PostgreDataMigrationAppWithCSVLoader - test${X}"
 echo "${C} env         : $ENV_TARGET${X}"
 echo "${C} python      : yes${X}"
 echo "${C} sql suite   : $([ "$SKIP_SQL" -eq 1 ] || [ "$ONLY_PYTHON" -eq 1 ] && echo SKIP || echo yes)${X}"

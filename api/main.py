@@ -1,4 +1,4 @@
-"""PostgreDataMigrationApp API — FastAPI backend for the CSV migration frontend.
+"""PostgreDataMigrationAppWithCSVLoader API — FastAPI backend for the CSV migration frontend.
 
 Run (from the repo root):
     pip install -r api/requirements.txt
@@ -106,7 +106,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="PostgreDataMigrationApp API",
+    title="PostgreDataMigrationAppWithCSVLoader API",
     version="1.0.0",
     description="CSV migration pipeline: preview, validate, load (dynamic tables or fixed T&E schema).",
     lifespan=lifespan,

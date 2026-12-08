@@ -40,7 +40,7 @@ else R=''; G=''; Y=''; C=''; X=''; fi
 
 echo
 echo "${C}===========================================================${X}"
-echo "${C} PostgreDataMigrationApp - build${X}"
+echo "${C} PostgreDataMigrationAppWithCSVLoader - build${X}"
 echo "${C} tag         : $TAG${X}"
 echo "${C} mode        : $([ "$USE_ACR_BUILD" -eq 1 ] && echo 'az acr build (cloud)' || echo 'docker build (local)')${X}"
 echo "${C} push to ACR : $([ "$PUSH" -eq 1 ] && echo 'yes' || echo 'no')${X}"

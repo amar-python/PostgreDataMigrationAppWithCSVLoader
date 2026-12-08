@@ -16,7 +16,7 @@
 #                  passed to psql by \getenv, never written to a file or logged.
 # `render` prints the launcher it would use, without touching PostgreSQL.
 #
-# Build from the PostgreDataMigrationApp repo root:
+# Build from the PostgreDataMigrationAppWithCSVLoader repo root:
 #   docker build -f infra/Dockerfile -t te-migration:dev .
 #
 # Or via az acr build (no local Docker needed):
@@ -58,8 +58,8 @@ RUN groupadd --gid 1001 app \
 WORKDIR /opt/migration
 
 # Copy only what the runner needs (NOT the .git folder, IDE configs, etc.).
-# Build context is the PostgreDataMigrationApp repo root, so paths are
-# relative to that — NO `PostgreDataMigrationApp/` prefix.
+# Build context is the PostgreDataMigrationAppWithCSVLoader repo root, so paths are
+# relative to that — NO `PostgreDataMigrationAppWithCSVLoader/` prefix.
 #
 # RV-S4 (#174): build/ is copied as an explicit source list, NOT as
 # `COPY build/ ./build/`. A broad copy pulls in whatever a developer's checkout
