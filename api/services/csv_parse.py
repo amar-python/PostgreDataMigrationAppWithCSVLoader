@@ -69,6 +69,8 @@ _NUM_RE = re.compile(r"^-?\d+(\.\d+)?$")
 # before a decimal point ("0.5") do not match.
 _PADDED_RE = re.compile(r"^-?0\d")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+INT8_MIN = -(2**63)  # PostgreSQL bigint bounds (#473)
+INT8_MAX = 2**63 - 1
 _BOOL_TRUE = {"true", "t", "yes", "y", "1"}
 _BOOL_FALSE = {"false", "f", "no", "n", "0"}
 _IDENT_RE = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
@@ -310,7 +312,15 @@ def cast_value(raw: str, col_type: str) -> tuple[bool, Optional[object], Optiona
     if col_type == "int8":
         if not _INT_RE.match(v):
             return False, None, f'"{raw}" is not a whole number'
-        return True, int(v), None
+        n = int(v)
+        # #473: the syntax check passes values PostgreSQL bigint cannot store, which then fail the whole batch.
+        if not INT8_MIN <= n <= INT8_MAX:
+            return (
+                False,
+                None,
+                f'"{raw}" is outside the range of a whole number PostgreSQL can store (-9223372036854775808 to 9223372036854775807)',
+            )
+        return True, n, None
     if col_type == "numeric":
         if not _NUM_RE.match(v):
             return False, None, f'"{raw}" is not a number'
