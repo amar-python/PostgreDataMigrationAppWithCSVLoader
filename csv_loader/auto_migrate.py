@@ -20,6 +20,7 @@ from uuid import UUID
 
 import pandas as pd
 import psycopg2
+import psycopg2.errors
 import yaml
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -225,11 +226,37 @@ _TYPE_MAP = {
 }
 
 
+# #353: names and types reach the SQL text, so they are checked before they are used. Only lowercase identifiers
+# are accepted (the names this tool derives are already lowercased), and an unknown type is refused rather than
+# pasted in. Before, names went into an f-string unchecked, and a failed CREATE was reported as "may already exist".
+_IDENT_RE = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
+_MAX_VARCHAR = 10_485_760
+
+
+def _checked_ident(name: str) -> str:
+    if not isinstance(name, str) or not _IDENT_RE.match(name):
+        raise ValueError(
+            f"'{name}' is not a usable name: use lowercase letters, digits and underscores, starting with a letter or _"
+        )
+    return name
+
+
+def _checked_column_type(col: dict) -> str:
+    if col["type"] in _TYPE_MAP:
+        return _TYPE_MAP[col["type"]]
+    if col["type"] not in ("text", "varchar"):  # the detector's string type is "text"
+        raise ValueError(f"column '{col['db_column']}' has an unknown type '{col['type']}'")
+    length = col.get("max_length", 255)
+    if not isinstance(length, int) or not 1 <= length <= _MAX_VARCHAR:
+        raise ValueError(f"column '{col['db_column']}' has an invalid max_length {length!r}")
+    return f"VARCHAR({length})"
+
+
 def generate_schema_sql(table_name: str, columns: list[dict], primary_key: str) -> str:
+    _checked_ident(table_name)
     lines = []
     for col in columns:
-        pg_type = _TYPE_MAP.get(col["type"], f"VARCHAR({col.get('max_length', 255)})")
-        parts = [f"    {col['db_column']} {pg_type}"]
+        parts = [f"    {_checked_ident(col['db_column'])} {_checked_column_type(col)}"]
         if col["db_column"] == primary_key:
             parts.append("PRIMARY KEY")
         elif not col["nullable"]:
@@ -237,7 +264,8 @@ def generate_schema_sql(table_name: str, columns: list[dict], primary_key: str) 
         lines.append(" ".join(parts))
 
     body = ",\n".join(lines)
-    return f"CREATE TABLE IF NOT EXISTS {table_name} (\n{body}\n);\n"
+    # No IF NOT EXISTS: an existing table is reported as DuplicateTable, not silently accepted.
+    return f"CREATE TABLE {table_name} (\n{body}\n);\n"
 
 
 # ---------------------------------------------------------------------------
@@ -409,9 +437,13 @@ def auto_migrate(csv_path: str | Path, dry_run: bool = False) -> int:
     try:
         create_table(schema_sql, db)
         print(f"  Table '{job_name}' ready.")
-    except Exception as e:
-        print(f"  WARNING: {e}")
-        print("  Table may already exist — continuing.")
+    except psycopg2.errors.DuplicateTable:
+        print(f"  Table '{job_name}' already exists — using it.")
+    except (
+        Exception
+    ) as e:  # #353: show the real error and stop; a job must not be registered for a table that is not there
+        print(f"  ERROR: could not create table '{job_name}': {e}")
+        return 1
 
     # --- Step 4: Update config.yaml ---
     print("\n[4/5] Updating config.yaml...")
