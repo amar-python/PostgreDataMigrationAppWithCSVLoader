@@ -6,4 +6,4 @@
 #   python -m playwright install chromium
 #   python -m pytest tests/accessibility -v
 playwright>=1.65.2
-axe-playwright-python>=0.1.8
+axe-playwright-python>=0.1.9
