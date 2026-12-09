@@ -50,3 +50,54 @@ def test_an_unknown_type_is_refused_instead_of_pasted_into_the_sql():
 def test_a_string_length_must_be_a_sensible_integer(bad):
     with pytest.raises(ValueError, match="max_length"):
         auto_migrate.generate_schema_sql("users", [_col("id", "integer"), _col("email", "text", max_length=bad)], "id")
+
+
+# --- #353: what happens when CREATE TABLE fails --------------------------------------------------------------------
+# Everything outside the create step is stubbed, so nothing touches the repo's input_data/ or config.yaml.
+
+
+@pytest.fixture
+def stubbed_run(tmp_path, monkeypatch):
+    input_dir = tmp_path / "input_data"
+    input_dir.mkdir()
+    csv = input_dir / "people.csv"
+    csv.write_text("id,name\n1,Ann\n2,Bo\n", encoding="utf-8")
+    appended = []
+    monkeypatch.setattr(auto_migrate, "INPUT_DIR", input_dir)
+    monkeypatch.setattr(auto_migrate, "load_db_config", lambda: object())
+    monkeypatch.setattr(auto_migrate, "job_exists_in_config", lambda name: False)
+    monkeypatch.setattr(auto_migrate, "config_relative", lambda p: str(p))
+    monkeypatch.setattr(auto_migrate, "append_job_to_config", lambda *a, **k: appended.append(a))
+    return csv, appended, monkeypatch
+
+
+def test_a_table_that_already_exists_is_reused_and_the_job_continues(stubbed_run, capsys):
+    import psycopg2.errors
+
+    csv, appended, monkeypatch = stubbed_run
+
+    def dup(sql, db):
+        raise psycopg2.errors.DuplicateTable('relation "people" already exists')
+
+    monkeypatch.setattr(auto_migrate, "create_table", dup)
+    rc = auto_migrate.auto_migrate(csv)
+    out = capsys.readouterr().out
+    assert "already exists — using it" in out
+    assert "could not create table" not in out
+    assert len(appended) == 1  # step 4 ran: the job was registered
+    assert rc == 1  # step 5 then finds no job in the stubbed config; the create error path itself is not the reason
+
+
+def test_any_other_create_failure_stops_the_job_before_it_is_registered(stubbed_run, capsys):
+    csv, appended, monkeypatch = stubbed_run
+
+    def boom(sql, db):
+        raise RuntimeError("permission denied for schema te")
+
+    monkeypatch.setattr(auto_migrate, "create_table", boom)
+    rc = auto_migrate.auto_migrate(csv)
+    out = capsys.readouterr().out
+    assert rc == 1
+    assert "ERROR: could not create table 'people': permission denied for schema te" in out
+    assert appended == []  # step 4 never ran
+    assert "[4/5]" not in out
