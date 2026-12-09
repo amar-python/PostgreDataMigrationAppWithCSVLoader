@@ -102,16 +102,28 @@ def detect_delimiter(text: str) -> str:
     return best if counts[best] else ","
 
 
+class MalformedCsv(ValueError):
+    """A quoted field that is never closed (#472). ``line`` is where its opening quote is."""
+
+    def __init__(self, line: int) -> None:
+        super().__init__(f'A quoted field starting on line {line} is never closed. Add the closing " and upload again.')
+        self.line = line
+
+
 def parse_csv(text: str, max_rows: int | None = None) -> list[list[str]]:
     """Parse CSV handling quoted fields, escaped quotes and embedded newlines.
 
     The delimiter comes from :func:`detect_delimiter` (comma, semicolon, tab or pipe).
     ``max_rows`` stops after that many rows (the preview needs only the first ones).
+    Raises :class:`MalformedCsv` when a quoted field is still open at the end of the input (#472):
+    before, the rest of the file was silently merged into one cell.
     """
     rows: list[list[str]] = []
     field = ""
     row: list[str] = []
     in_quotes = False
+    line = 1
+    quote_line = 1
     src = text[1:] if text.startswith("﻿") else text
     delimiter = detect_delimiter(src)
     i = 0
@@ -127,11 +139,14 @@ def parse_csv(text: str, max_rows: int | None = None) -> list[list[str]]:
                 in_quotes = False
                 i += 1
                 continue
+            if ch == "\n":
+                line += 1
             field += ch
             i += 1
             continue
         if ch == '"':
             in_quotes = True
+            quote_line = line
             i += 1
             continue
         if ch == delimiter:
@@ -143,6 +158,7 @@ def parse_csv(text: str, max_rows: int | None = None) -> list[list[str]]:
             i += 1
             continue
         if ch == "\n":
+            line += 1
             row.append(field)
             rows.append(row)
             if max_rows is not None and len(rows) >= max_rows:
@@ -153,6 +169,8 @@ def parse_csv(text: str, max_rows: int | None = None) -> list[list[str]]:
             continue
         field += ch
         i += 1
+    if in_quotes:
+        raise MalformedCsv(quote_line)
     if field or row:
         row.append(field)
         rows.append(row)
@@ -369,7 +387,10 @@ def _preview_rows(text: str, head: int) -> tuple[list[list[str]], int]:
 
 def build_preview(text: str, sample_rows: int = 10, infer_rows: int = 200) -> dict[str, Any]:
     """Preview payload: headers, sanitised columns, inferred types, sample rows."""
-    rows, total_rows = _preview_rows(text, infer_rows + 1)
+    try:
+        rows, total_rows = _preview_rows(text, infer_rows + 1)
+    except MalformedCsv as exc:
+        return {"status": "invalid_structure", "reason": "malformed_csv", "message": str(exc)}
     if not rows:
         return {"status": "invalid_structure", "reason": "empty"}
     if len(rows) == 1:
