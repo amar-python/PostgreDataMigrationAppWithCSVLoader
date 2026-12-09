@@ -12,6 +12,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 from decimal import Decimal, InvalidOperation
@@ -261,13 +262,20 @@ def job_exists_in_config(job_name: str) -> bool:
 
 
 def append_job_to_config(
-    job_name: str, csv_rel: str, schema_rel: str, columns: list[dict], primary_key: str, has_header: bool = True
+    job_name: str,
+    csv_rel: str,
+    schema_rel: str,
+    columns: list[dict],
+    primary_key: str,
+    has_header: bool = True,
+    delimiter: str = ",",
 ) -> None:
     lines = [f"\n  - name: {job_name}"]
     lines.append(f"    source_csv: {csv_rel}")
     lines.append(f"    target_table: {job_name}")
     lines.append(f"    schema_file: {schema_rel}")
-    lines.append('    delimiter: ","')
+    # json.dumps writes a tab as \t, which YAML reads back as a tab inside double quotes (#355).
+    lines.append(f"    delimiter: {json.dumps(delimiter)}")
     lines.append('    encoding: "utf-8"')
     lines.append(f"    has_header: {'true' if has_header else 'false'}")
     lines.append('    null_values: ["", "NULL", "N/A", "null"]')
@@ -349,14 +357,16 @@ def auto_migrate(csv_path: str | Path, dry_run: bool = False) -> int:
         import csv as csv_mod
 
         first_line = f.readline()
-    first_row = next(csv_mod.reader([first_line]))
+    # #355: a .tsv is tab-separated; the same separator is read here and saved in the job.
+    delimiter = "\t" if csv_path.suffix.lower() == ".tsv" else ","
+    first_row = next(csv_mod.reader([first_line], delimiter=delimiter))
     has_header = _looks_like_header(first_row)
 
     if has_header:
-        df = pd.read_csv(csv_path, keep_default_na=False, dtype=str)
+        df = pd.read_csv(csv_path, sep=delimiter, keep_default_na=False, dtype=str)
         print("  Header row detected.")
     else:
-        df = pd.read_csv(csv_path, header=None, keep_default_na=False, dtype=str)
+        df = pd.read_csv(csv_path, sep=delimiter, header=None, keep_default_na=False, dtype=str)
         col_count = len(df.columns)
         df.columns = [f"col_{i + 1}" for i in range(col_count)]
         print(f"  No header row detected — generated {col_count} column names (col_1, col_2, ...).")
@@ -421,7 +431,9 @@ def auto_migrate(csv_path: str | Path, dry_run: bool = False) -> int:
     else:
         csv_rel = config_relative(csv_path)
         schema_rel = config_relative(schema_path)
-        append_job_to_config(job_name, csv_rel, schema_rel, columns, pk_col["db_column"], has_header=has_header)
+        append_job_to_config(
+            job_name, csv_rel, schema_rel, columns, pk_col["db_column"], has_header=has_header, delimiter=delimiter
+        )
         print(f"  Job '{job_name}' added to config.yaml.")
 
     # --- Step 5: Run migration ---
