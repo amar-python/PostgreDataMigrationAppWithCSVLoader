@@ -1,7 +1,7 @@
 # USAGE — evals package
 
 End-to-end instructions for running, interpreting, and extending the
-`PostgreDataMigrationApp/evals/` suite. If you only need the 30-second
+`PostgreDataMigrationAppWithCSVLoader/evals/` suite. If you only need the 30-second
 quick start, see the root `../README.md`. For the architectural rationale, see
 `PLAN.md`. For the catalogue of what's covered, see `FAILURE_MODES.md`.
 
@@ -40,7 +40,7 @@ For Mac/Linux, equivalent `export PGHOST=...` lines in `~/.bashrc` or `~/.zshrc`
 ### Offline tier only (Tier P — no PG)
 
 ```powershell
-cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai\PostgreDataMigrationApp"
+cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai\PostgreDataMigrationAppWithCSVLoader"
 python evals\runner.py
 ```
 
@@ -49,7 +49,7 @@ Expected: 23 PASS lines + summary `total: 23, passed: 23, failed: 0, skipped: 0`
 ### All tiers (Tier P + I + S — needs PG)
 
 ```powershell
-cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai\PostgreDataMigrationApp"
+cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai\PostgreDataMigrationAppWithCSVLoader"
 python evals\runner.py --tiers p,i,s
 ```
 
@@ -138,7 +138,7 @@ CI gating: assert exit `0`.
 No code edits needed — just data files.
 
 ```powershell
-cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai\PostgreDataMigrationApp\evals"
+cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai\PostgreDataMigrationAppWithCSVLoader\evals"
 
 # 1. Create dataset folder
 mkdir datasets\tier_p\24_rtl_arabic
@@ -221,7 +221,7 @@ These need a runner branch because each scenario does different work (deploy, co
 
 | Symptom | Likely cause | Fix |
 |---------|--------------|-----|
-| Exit code 2 + `build/csv/validator.py not found at ...` | Running from the wrong directory | `cd PostgreDataMigrationApp` first |
+| Exit code 2 + `build/csv/validator.py not found at ...` | Running from the wrong directory | `cd PostgreDataMigrationAppWithCSVLoader` first |
 | Every Tier P scenario fails with `No expected file at expected/tier_p/...` | The `expected/tier_p/` folder structure doesn't match `datasets/tier_p/` | Filenames must match (folder name = expected JSON filename without extension) |
 | Tier I + S always SKIP | `psql` not on PATH, or no PG instance reachable | Run `psql -c "SELECT 1"` standalone — if that doesn't return `1`, fix that first |
 | Tier S fails with `total_assertions: expected >= 85, got None` | The suite output doesn't match the regex the runner uses to parse the totals line | Open `summary.json` → look at `actual.stdout_tail` to see what was actually printed; adjust either the suite's output format or the parser in `_run_fresh_deploy_then_tests` |
@@ -240,7 +240,7 @@ Add to your existing `.github/workflows/python-validator-tests.yml`:
 
 ```yaml
     - name: Run Tier P evals
-      working-directory: PostgreDataMigrationApp
+      working-directory: PostgreDataMigrationAppWithCSVLoader
       run: python evals/runner.py --tiers p
 ```
 
@@ -273,7 +273,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y postgresql-client
 
       - name: Run all evals
-        working-directory: PostgreDataMigrationApp
+        working-directory: PostgreDataMigrationAppWithCSVLoader
         env:
           PGHOST:     localhost
           PGPORT:     '5432'
@@ -287,7 +287,7 @@ jobs:
 ## 7. Where everything lives
 
 ```text
-PostgreDataMigrationApp/
+PostgreDataMigrationAppWithCSVLoader/
 └── evals/
     ├── PLAN.md              ← architecture and tiering
     ├── FAILURE_MODES.md     ← 29 catalogued failure modes

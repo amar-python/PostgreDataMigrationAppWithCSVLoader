@@ -1,4 +1,4 @@
-# main.tf - Azure Dev environment for PostgreDataMigrationApp
+# main.tf - Azure Dev environment for PostgreDataMigrationAppWithCSVLoader
 #
 # Provisions:
 #   - Resource Group
@@ -45,7 +45,7 @@ locals {
   # Resource suffix avoids global-name collisions on ACR/storage/KV
   suffix = random_string.suffix.result
   tags = {
-    project     = "PostgreDataMigrationApp"
+    project     = "PostgreDataMigrationAppWithCSVLoader"
     environment = var.environment
     managed_by  = "terraform"
   }

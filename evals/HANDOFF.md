@@ -51,7 +51,7 @@ Latest local run report: `evals/reports/20260531T094230Z-223fa5/summary.json`
 ### 1. Verify Tier P on your machine
 
 ```powershell
-cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai\PostgreDataMigrationApp"
+cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai\PostgreDataMigrationAppWithCSVLoader"
 python evals\runner.py
 ```
 
@@ -60,7 +60,7 @@ Expect: `total: 23, passed: 23, failed: 0, skipped: 0` and exit code 0.
 ### 2. Run Tier I + S against your local PostgreSQL
 
 ```powershell
-cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai\PostgreDataMigrationApp"
+cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai\PostgreDataMigrationAppWithCSVLoader"
 # Make sure libpq vars are set or peer auth works:
 #   $env:PGHOST = 'localhost'
 #   $env:PGUSER = 'postgres'
@@ -81,7 +81,7 @@ If Tier S fails, the runner captures the last 2 KB of the suite's stdout in
 
 The parent folder `Migration using ai\` still contains my earlier Python demo
 (`src/`, `tests/`, `evals/` at root, `config.yaml`, etc.) that has nothing to do
-with `PostgreDataMigrationApp`. A cleanup script is ready:
+with `PostgreDataMigrationAppWithCSVLoader`. A cleanup script is ready:
 
 ```powershell
 cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai"
@@ -90,7 +90,7 @@ cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai"
 ```
 
 Everything is **moved** to `_archive_demo\` (not deleted). Reversible by drag-back.
-`PostgreDataMigrationApp\` is on the never-touch list.
+`PostgreDataMigrationAppWithCSVLoader\` is on the never-touch list.
 
 ### 4. (Optional) Wire evals into CI
 
@@ -102,7 +102,7 @@ Add to the workflow:
 ```yaml
     - name: Run Tier P evals
       run: python evals/runner.py --tiers p
-      working-directory: PostgreDataMigrationApp
+      working-directory: PostgreDataMigrationAppWithCSVLoader
 ```
 
 Tier I and S can be added when you have PostgreSQL in your CI runner.

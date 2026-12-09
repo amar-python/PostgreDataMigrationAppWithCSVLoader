@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Health dashboard for PostgreDataMigrationApp.
+"""Health dashboard for PostgreDataMigrationAppWithCSVLoader.
 
 Mirrors the role of `bun run skill:check` in gstack: walks every
 expected project component and reports PASS / WARN / FAIL so CI or a
@@ -217,7 +217,7 @@ def check_config() -> None:
 
 
 def main() -> int:
-    print(f"\n{CYAN}PostgreDataMigrationApp — Health Dashboard{NC}")
+    print(f"\n{CYAN}PostgreDataMigrationAppWithCSVLoader — Health Dashboard{NC}")
     print("=" * 60)
 
     check_core_python()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""evals/runner.py — eval runner for PostgreDataMigrationApp.
+"""evals/runner.py — eval runner for PostgreDataMigrationAppWithCSVLoader.
 
 Tier P (Python CSV validator) is fully implemented and runs offline.
 Tier I (idempotency) and Tier S (SQL suite) require a reachable PostgreSQL
@@ -1087,7 +1087,7 @@ def discover_scenarios(tier: str, only):
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Eval runner for PostgreDataMigrationApp")
+    parser = argparse.ArgumentParser(description="Eval runner for PostgreDataMigrationAppWithCSVLoader")
     parser.add_argument("--tiers", default="p")
     parser.add_argument("--only", default=None)
     parser.add_argument("--verbose", "-v", action="store_true")
