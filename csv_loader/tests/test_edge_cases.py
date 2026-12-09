@@ -5,6 +5,7 @@ Each test constructs a JobConfig pointing at a synthetic CSV in
 input_data/edge_cases/ and exercises validate_csv against it.
 No database required — these are pure CSV-side validation tests.
 """
+
 from __future__ import annotations
 
 import sys
@@ -53,6 +54,7 @@ def _base_job(**overrides) -> JobConfig:
 # 1. BOM handling
 # ---------------------------------------------------------------------------
 
+
 class TestBOM:
     def test_bom_csv_strips_header_correctly(self):
         job = _base_job(source_csv=EDGE / "users_bom.csv")
@@ -71,6 +73,7 @@ class TestBOM:
 # 2. Tab-delimited
 # ---------------------------------------------------------------------------
 
+
 class TestTabDelimited:
     def test_tab_csv_passes_with_correct_delimiter(self):
         job = _base_job(source_csv=EDGE / "users_tab.tsv", delimiter="\t")
@@ -81,9 +84,7 @@ class TestTabDelimited:
     def test_tab_csv_fails_with_wrong_delimiter(self):
         job = _base_job(source_csv=EDGE / "users_tab.tsv", delimiter=",")
         stage, df = validate_csv(job)
-        headers_check = next(
-            (c for c in stage.checks if c.name == "headers_complete"), None
-        )
+        headers_check = next((c for c in stage.checks if c.name == "headers_complete"), None)
         assert headers_check is not None
         assert not headers_check.passed
 
@@ -91,6 +92,7 @@ class TestTabDelimited:
 # ---------------------------------------------------------------------------
 # 3. Duplicate primary keys
 # ---------------------------------------------------------------------------
+
 
 class TestDuplicates:
     def test_dupes_csv_parses_successfully(self):
@@ -109,6 +111,7 @@ class TestDuplicates:
 # 4. Empty CSV (header only)
 # ---------------------------------------------------------------------------
 
+
 class TestEmpty:
     def test_empty_csv_fails_min_rows(self):
         job = _base_job(
@@ -116,9 +119,7 @@ class TestEmpty:
             thresholds=Thresholds(min_rows=1),
         )
         stage, df = validate_csv(job)
-        min_check = next(
-            (c for c in stage.checks if c.name == "min_rows"), None
-        )
+        min_check = next((c for c in stage.checks if c.name == "min_rows"), None)
         assert min_check is not None
         assert not min_check.passed
 
@@ -128,15 +129,14 @@ class TestEmpty:
             thresholds=Thresholds(min_rows=0),
         )
         stage, df = validate_csv(job)
-        min_check = next(
-            (c for c in stage.checks if c.name == "min_rows"), None
-        )
+        min_check = next((c for c in stage.checks if c.name == "min_rows"), None)
         assert min_check is None
 
 
 # ---------------------------------------------------------------------------
 # 5. Unicode-heavy data
 # ---------------------------------------------------------------------------
+
 
 class TestUnicode:
     def test_unicode_csv_parses_all_rows(self):
@@ -159,9 +159,7 @@ class TestUnicode:
     def test_unicode_country_within_max_length(self):
         job = _base_job(source_csv=EDGE / "users_unicode.csv")
         stage, _ = validate_csv(job)
-        length_check = next(
-            (c for c in stage.checks if c.name == "max_length.country"), None
-        )
+        length_check = next((c for c in stage.checks if c.name == "max_length.country"), None)
         assert length_check is not None
         assert length_check.passed
 
@@ -169,6 +167,7 @@ class TestUnicode:
 # ---------------------------------------------------------------------------
 # 6. Null-heavy data (nulls in required columns)
 # ---------------------------------------------------------------------------
+
 
 class TestNulls:
     def test_nulls_csv_flags_required_columns(self):
@@ -200,8 +199,7 @@ class TestNulls:
         job = _base_job(source_csv=EDGE / "users_nulls.csv")
         stage, _ = validate_csv(job)
         date_check = next(
-            (c for c in stage.checks
-             if c.name == "non_null_required.signup_date"),
+            (c for c in stage.checks if c.name == "non_null_required.signup_date"),
             None,
         )
         assert date_check is not None
@@ -211,6 +209,7 @@ class TestNulls:
 # ---------------------------------------------------------------------------
 # 7. Special characters (commas, quotes, tabs in quoted fields)
 # ---------------------------------------------------------------------------
+
 
 class TestSpecialChars:
     def test_special_chars_csv_parses(self):
@@ -239,6 +238,7 @@ class TestSpecialChars:
 # 8. Ragged rows (inconsistent column counts)
 # ---------------------------------------------------------------------------
 
+
 class TestRagged:
     def test_ragged_csv_fails_row_shape(self):
         job = _base_job(source_csv=EDGE / "users_ragged.csv")
@@ -260,13 +260,12 @@ class TestRagged:
 # 9. Wrong headers
 # ---------------------------------------------------------------------------
 
+
 class TestWrongHeaders:
     def test_wrong_headers_flags_missing(self):
         job = _base_job(source_csv=EDGE / "users_wrong_headers.csv")
         stage, _ = validate_csv(job)
-        headers_check = next(
-            (c for c in stage.checks if c.name == "headers_complete"), None
-        )
+        headers_check = next((c for c in stage.checks if c.name == "headers_complete"), None)
         assert headers_check is not None
         assert not headers_check.passed
         assert "Missing" in headers_check.detail
@@ -286,13 +285,12 @@ class TestWrongHeaders:
 # 10. Over-length values (country > 2 chars)
 # ---------------------------------------------------------------------------
 
+
 class TestOverlength:
     def test_overlength_country_detected(self):
         job = _base_job(source_csv=EDGE / "users_overlength.csv")
         stage, _ = validate_csv(job)
-        len_check = next(
-            (c for c in stage.checks if c.name == "max_length.country"), None
-        )
+        len_check = next((c for c in stage.checks if c.name == "max_length.country"), None)
         assert len_check is not None
         assert not len_check.passed
         assert "3" in len_check.detail or "violations" in len_check.detail
@@ -301,6 +299,7 @@ class TestOverlength:
 # ---------------------------------------------------------------------------
 # 11. Large CSV (10,000 rows)
 # ---------------------------------------------------------------------------
+
 
 class TestLargeCSV:
     def test_large_csv_parses_all_rows(self):
@@ -320,15 +319,14 @@ class TestLargeCSV:
             thresholds=Thresholds(min_rows=5000),
         )
         stage, _ = validate_csv(job)
-        min_check = next(
-            (c for c in stage.checks if c.name == "min_rows"), None
-        )
+        min_check = next((c for c in stage.checks if c.name == "min_rows"), None)
         assert min_check is not None
         assert min_check.passed
 
     def test_large_csv_performance(self):
         """Validation of 10k rows should complete in under 5 seconds."""
         import time
+
         job = _base_job(source_csv=EDGE / "users_large.csv")
         start = time.perf_counter()
         stage, df = validate_csv(job)
@@ -340,14 +338,13 @@ class TestLargeCSV:
 # 12. Missing file
 # ---------------------------------------------------------------------------
 
+
 class TestMissingFile:
     def test_nonexistent_csv_fails_cleanly(self):
         job = _base_job(source_csv=EDGE / "does_not_exist.csv")
         stage, df = validate_csv(job)
         assert not stage.passed
         assert df is None
-        file_check = next(
-            (c for c in stage.checks if c.name == "file_exists"), None
-        )
+        file_check = next((c for c in stage.checks if c.name == "file_exists"), None)
         assert file_check is not None
         assert not file_check.passed

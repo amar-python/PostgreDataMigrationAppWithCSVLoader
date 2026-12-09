@@ -146,7 +146,7 @@ REPORT_FILE="${LOG_DIR}/${SAFE_NAME}_report_${TIMESTAMP}.txt"
 
 # ── Banner ────────────────────────────────────────────────────────────────────
 separator
-echo -e "${BOLD}  PostgreDataMigrationApp — CSV Loader${NC}"
+echo -e "${BOLD}  PostgreDataMigrationAppWithCSVLoader — CSV Loader${NC}"
 echo "  File        : ${CSV_FILE}"
 echo "  Table       : ${TABLE_NAME}"
 echo "  Engine      : ${DB_ENGINE}"

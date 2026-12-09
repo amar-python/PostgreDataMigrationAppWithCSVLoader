@@ -4,6 +4,7 @@ Reads `config.yaml` for migration job definitions and merges in PostgreSQL
 connection details from environment variables (`.env` supported via
 python-dotenv).
 """
+
 from __future__ import annotations
 
 import os
@@ -20,6 +21,7 @@ load_dotenv()
 @dataclass
 class ColumnSpec:
     """Specification for a single column in a migration job."""
+
     csv_name: str
     db_column: str
     type: str
@@ -31,6 +33,7 @@ class ColumnSpec:
 @dataclass
 class SpotCheck:
     """A single row-level assertion run after migration."""
+
     row_match: Dict[str, Any]
     assert_values: Dict[str, Any]
 
@@ -76,9 +79,7 @@ class JobConfig:
         for c in self.columns:
             if c.csv_name == self.primary_key or c.db_column == self.primary_key:
                 return c
-        raise KeyError(
-            f"primary_key '{self.primary_key}' is not declared in columns"
-        )
+        raise KeyError(f"primary_key '{self.primary_key}' is not declared in columns")
 
     @property
     def primary_key_csv(self) -> str:
@@ -154,16 +155,13 @@ def load_jobs(config_path: str | Path = "config.yaml") -> List[JobConfig]:
         ]
 
         spot_checks = [
-            SpotCheck(row_match=sc["row_match"], assert_values=sc["assert"])
-            for sc in j.get("spot_checks", [])
+            SpotCheck(row_match=sc["row_match"], assert_values=sc["assert"]) for sc in j.get("spot_checks", [])
         ]
 
         thresholds_raw = j.get("thresholds", {})
         thresholds = Thresholds(
             max_pct_rows_dropped=thresholds_raw.get("max_pct_rows_dropped", 0.0),
-            max_pct_null_in_required=thresholds_raw.get(
-                "max_pct_null_in_required", 0.0
-            ),
+            max_pct_null_in_required=thresholds_raw.get("max_pct_null_in_required", 0.0),
             min_rows=thresholds_raw.get("min_rows", 0),
         )
 

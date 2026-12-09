@@ -1,4 +1,4 @@
-# main.tf - Azure Prod environment for PostgreDataMigrationApp
+# main.tf - Azure Prod environment for PostgreDataMigrationAppWithCSVLoader
 #
 # Differences vs Dev (infra/terraform/main.tf):
 #   - PG is Azure Database for PostgreSQL Flexible Server (managed)
@@ -61,7 +61,7 @@ provider "azurerm" {
 locals {
   suffix = random_string.suffix.result
   tags = {
-    project     = "PostgreDataMigrationApp"
+    project     = "PostgreDataMigrationAppWithCSVLoader"
     environment = "prod"
     managed_by  = "terraform"
     cost_center = var.cost_center

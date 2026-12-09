@@ -1,4 +1,4 @@
-# main.tf - Azure Staging environment for PostgreDataMigrationApp
+# main.tf - Azure Staging environment for PostgreDataMigrationAppWithCSVLoader
 #
 # Same architecture tier as Prod (infra/terraform-prod/main.tf) — staging
 # exists to validate against prod-like infra before a real prod release, so
@@ -56,7 +56,7 @@ provider "azurerm" {
 locals {
   suffix = random_string.suffix.result
   tags = {
-    project     = "PostgreDataMigrationApp"
+    project     = "PostgreDataMigrationAppWithCSVLoader"
     environment = "staging"
     managed_by  = "terraform"
     cost_center = var.cost_center

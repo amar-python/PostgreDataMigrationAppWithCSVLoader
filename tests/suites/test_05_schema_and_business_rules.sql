@@ -114,6 +114,10 @@ BEGIN
       v_org_id UUID;
    BEGIN
       SELECT org_id INTO v_org_id FROM organisations LIMIT 1;
+      IF v_org_id IS NULL THEN
+         PERFORM tf_record('schema', 'R01 — Trigger fires: organisations.updated_at advances on UPDATE', 'SKIP', NULL, NULL,
+            'NOT RUN: no row to test against (unseeded environment)');
+      ELSE
       SELECT updated_at INTO v_ts1 FROM organisations WHERE org_id = v_org_id;
 
       PERFORM pg_sleep(0.01);
@@ -126,6 +130,7 @@ BEGIN
          'schema', 'R01 — Trigger fires: organisations.updated_at advances on UPDATE',
          (v_ts2 > v_ts1)::TEXT
       );
+      END IF;
    END;
 
    -- R02: updating test_programs updates updated_at
@@ -133,6 +138,10 @@ BEGIN
       v_prog_id UUID;
    BEGIN
       SELECT program_id INTO v_prog_id FROM test_programs LIMIT 1;
+      IF v_prog_id IS NULL THEN
+         PERFORM tf_record('schema', 'R02 — Trigger fires: test_programs.updated_at advances on UPDATE', 'SKIP', NULL, NULL,
+            'NOT RUN: no row to test against (unseeded environment)');
+      ELSE
       SELECT updated_at INTO v_ts1 FROM test_programs WHERE program_id = v_prog_id;
 
       PERFORM pg_sleep(0.01);
@@ -145,6 +154,7 @@ BEGIN
          'schema', 'R02 — Trigger fires: test_programs.updated_at advances on UPDATE',
          (v_ts2 > v_ts1)::TEXT
       );
+      END IF;
    END;
 
    -- R03: trigger registered on personnel table

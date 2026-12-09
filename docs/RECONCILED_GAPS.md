@@ -15,7 +15,7 @@
 
 An earlier draft of this document concluded that "Abacus reviewed a superseded API design." **That conclusion was wrong**, and it was wrong for an instructive reason.
 
-That draft was built from a package snapshot (`PostgreDataMigrationAppupdate.7z`) rather than from this repository. Inside that snapshot, `api-for-github.zip` contains a *thin-translator* API — a single `api/main.py` that shells out to `build/csv_loader.sh`, with no `config.py`, no `db.py`, no `routers/`, no `services/`. Finding that, the draft inferred the routers/services architecture Abacus described had been replaced.
+That draft was built from a package snapshot (`PostgreDataMigrationAppWithCSVLoaderupdate.7z`) rather than from this repository. Inside that snapshot, `api-for-github.zip` contains a *thin-translator* API — a single `api/main.py` that shells out to `build/csv_loader.sh`, with no `config.py`, no `db.py`, no `routers/`, no `services/`. Finding that, the draft inferred the routers/services architecture Abacus described had been replaced.
 
 The live repository tells a different story. It has `api/config.py`, `api/db.py`, `api/routers/{csv,te,audit}_routes.py` and `api/services/{csv_parse,dynamic_loader,te_loader}.py` — the architecture Abacus actually reviewed. The thin translator in that zip is a **separate parallel artifact**, not the successor to this code.
 

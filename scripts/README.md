@@ -58,7 +58,7 @@ Default: local `docker build`, tag `dev`, no push. Add `--acr-build` /
 | **Quality Gate** — `quality-gate.yml` | Lint, health check, pytest, and Tier P evals on every push |
 | **Python Validator Tests** — `python-validator-tests.yml` | Windows unittest run for the CSV validator |
 
-Open <https://github.com/amar-python/PostgreDataMigrationApp/actions>,
+Open <https://github.com/amar-python/PostgreDataMigrationAppWithCSVLoader/actions>,
 pick the workflow, click **Run workflow**, fill in inputs (defaults are
 sensible), click the green button.
 

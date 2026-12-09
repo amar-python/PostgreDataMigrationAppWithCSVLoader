@@ -8,6 +8,7 @@ Usage:
     python auto_migrate.py my_data.csv --dry-run
     python auto_migrate.py C:\\full\\path\\to\\data.csv
 """
+
 from __future__ import annotations
 
 import argparse
@@ -22,7 +23,9 @@ import psycopg2
 import yaml
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-REPO_ROOT = Path.home()
+# The tool's own folder: config.yaml, src/ and input_data/ live here. (It used to be the home folder, which only worked
+# when the project was copied there; see #347.)
+REPO_ROOT = SCRIPT_DIR
 sys.path.insert(0, str(REPO_ROOT))
 
 from src.config import load_db_config  # noqa: E402
@@ -34,6 +37,7 @@ CONFIG_PATH = REPO_ROOT / "config.yaml"
 # ---------------------------------------------------------------------------
 # Header detection
 # ---------------------------------------------------------------------------
+
 
 def _looks_like_header(row: list[str]) -> bool:
     """Return True if the first row looks like column names, not data."""
@@ -65,6 +69,7 @@ def _looks_like_header(row: list[str]) -> bool:
 # Type inference
 # ---------------------------------------------------------------------------
 
+
 def _is_integer(series: pd.Series) -> bool:
     for v in series.dropna():
         try:
@@ -74,6 +79,16 @@ def _is_integer(series: pd.Series) -> bool:
         except (ValueError, TypeError, OverflowError):
             return False
     return True
+
+
+# A zero followed by another digit ("0800", "0412345678", "007", "-007"): padding, not a number. A single zero ("0"), a
+# zero before a decimal point ("0.5") and trailing zeros ("10") do not match.
+_PADDED_NUMBER = re.compile(r"^[+-]?0\d")
+
+
+def _has_leading_zero(series: pd.Series) -> bool:
+    """True if any value is a zero-padded number (postcode, phone or account number)."""
+    return any(_PADDED_NUMBER.match(str(v).strip()) for v in series.dropna())
 
 
 def _is_numeric(series: pd.Series) -> bool:
@@ -135,6 +150,10 @@ def infer_column_type(series: pd.Series) -> str:
         return "text"
     if _is_boolean(series):
         return "boolean"
+    # #352: an identifier with leading zeros is text. Stored as INTEGER (or NUMERIC), 0800 becomes 800 for good, and the
+    # comparison step, which turns both sides into numbers for such a column, would report 800 == 800 as a pass.
+    if _has_leading_zero(series) and _is_numeric(series):
+        return "text"
     if _is_integer(series):
         return "integer"
     if _is_numeric(series):
@@ -226,15 +245,24 @@ def generate_schema_sql(table_name: str, columns: list[dict], primary_key: str) 
 # ---------------------------------------------------------------------------
 
 
+def config_relative(path: Path) -> str:
+    """The path as config.yaml holds it: relative to the folder config.yaml is in, with a leading ``./``.
+
+    ``load_jobs`` resolves relative paths against that folder, so a job written with this string is found again.
+    A path outside that folder raises ValueError: auto_migrate copies such files into input_data/ first.
+    """
+    return "./" + Path(path).resolve().relative_to(CONFIG_PATH.parent.resolve()).as_posix()
+
+
 def job_exists_in_config(job_name: str) -> bool:
     with CONFIG_PATH.open("r", encoding="utf-8") as f:
         config = yaml.safe_load(f) or {"jobs": []}
     return any(j["name"] == job_name for j in config.get("jobs", []))
 
 
-def append_job_to_config(job_name: str, csv_rel: str, schema_rel: str,
-                         columns: list[dict], primary_key: str,
-                         has_header: bool = True) -> None:
+def append_job_to_config(
+    job_name: str, csv_rel: str, schema_rel: str, columns: list[dict], primary_key: str, has_header: bool = True
+) -> None:
     lines = [f"\n  - name: {job_name}"]
     lines.append(f"    source_csv: {csv_rel}")
     lines.append(f"    target_table: {job_name}")
@@ -269,6 +297,7 @@ def append_job_to_config(job_name: str, csv_rel: str, schema_rel: str,
 # Table creation
 # ---------------------------------------------------------------------------
 
+
 def create_table(sql: str, db_config) -> None:
     conn = psycopg2.connect(**db_config.connect_kwargs())
     try:
@@ -282,6 +311,7 @@ def create_table(sql: str, db_config) -> None:
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
+
 
 def auto_migrate(csv_path: str | Path, dry_run: bool = False) -> int:
     csv_path = Path(csv_path).resolve()
@@ -297,17 +327,18 @@ def auto_migrate(csv_path: str | Path, dry_run: bool = False) -> int:
     # If the file isn't already in input_data/, copy it there
     if not str(csv_path).startswith(str(INPUT_DIR)):
         import shutil
+
         dest = INPUT_DIR / csv_path.name
         shutil.copy2(csv_path, dest)
         print(f"  Copied {csv_path.name} -> {INPUT_DIR}")
         csv_path = dest
 
     job_name = re.sub(r"[^a-z0-9_]", "_", csv_path.stem.lower())
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"  Auto-migrate: {csv_path.name}")
     print(f"  Job name:     {job_name}")
     print(f"  Table name:   {job_name}")
-    print(f"{'='*60}\n")
+    print(f"{'=' * 60}\n")
 
     # --- Step 1: Read CSV and infer structure ---
     print("[1/5] Reading CSV and inferring column types...")
@@ -316,6 +347,7 @@ def auto_migrate(csv_path: str | Path, dry_run: bool = False) -> int:
     # Detect whether the first row is a header or data
     with open(csv_path, "r", encoding="utf-8") as f:
         import csv as csv_mod
+
         first_line = f.readline()
     first_row = next(csv_mod.reader([first_line]))
     has_header = _looks_like_header(first_row)
@@ -326,7 +358,7 @@ def auto_migrate(csv_path: str | Path, dry_run: bool = False) -> int:
     else:
         df = pd.read_csv(csv_path, header=None, keep_default_na=False, dtype=str)
         col_count = len(df.columns)
-        df.columns = [f"col_{i+1}" for i in range(col_count)]
+        df.columns = [f"col_{i + 1}" for i in range(col_count)]
         print(f"  No header row detected — generated {col_count} column names (col_1, col_2, ...).")
         print("  TIP: You can rename columns later in config.yaml.")
 
@@ -343,16 +375,19 @@ def auto_migrate(csv_path: str | Path, dry_run: bool = False) -> int:
         nullable = detect_nullable(df[col_name], null_values)
         max_len = infer_max_length(series, col_type)
 
-        columns.append({
-            "csv_name": clean_name,
-            "db_column": db_col,
-            "type": col_type,
-            "nullable": nullable,
-            "max_length": max_len,
-        })
-        print(f"    {clean_name:30s} -> {db_col:30s}  {col_type:10s}"
-              f"  nullable={nullable}"
-              + (f"  max_length={max_len}" if max_len else ""))
+        columns.append(
+            {
+                "csv_name": clean_name,
+                "db_column": db_col,
+                "type": col_type,
+                "nullable": nullable,
+                "max_length": max_len,
+            }
+        )
+        print(
+            f"    {clean_name:30s} -> {db_col:30s}  {col_type:10s}"
+            f"  nullable={nullable}" + (f"  max_length={max_len}" if max_len else "")
+        )
 
     primary_key = detect_primary_key(df, columns)
     pk_col = next(c for c in columns if c["csv_name"] == primary_key)
@@ -384,10 +419,9 @@ def auto_migrate(csv_path: str | Path, dry_run: bool = False) -> int:
         print(f"  Job '{job_name}' already exists in config.yaml — skipping config update.")
         print("  (The existing job definition will be used for migration.)")
     else:
-        csv_rel = f"./OneDrive/Desktop/Migration using ai/input_data/{csv_path.name}"
-        schema_rel = f"./OneDrive/Desktop/Migration using ai/input_data/{schema_path.name}"
-        append_job_to_config(job_name, csv_rel, schema_rel, columns, pk_col["db_column"],
-                             has_header=has_header)
+        csv_rel = config_relative(csv_path)
+        schema_rel = config_relative(schema_path)
+        append_job_to_config(job_name, csv_rel, schema_rel, columns, pk_col["db_column"], has_header=has_header)
         print(f"  Job '{job_name}' added to config.yaml.")
 
     # --- Step 5: Run migration ---
@@ -414,12 +448,11 @@ def auto_migrate(csv_path: str | Path, dry_run: bool = False) -> int:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(
-        description="Auto-migrate a CSV file into PostgreSQL."
-    )
+    parser = argparse.ArgumentParser(description="Auto-migrate a CSV file into PostgreSQL.")
     parser.add_argument("csv", help="Path to CSV file (or just the filename if in input_data/)")
-    parser.add_argument("--dry-run", action="store_true",
-                        help="Validate and stage only — don't promote to target table")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="Validate and stage only — don't promote to target table"
+    )
     args = parser.parse_args()
 
     csv_arg = args.csv

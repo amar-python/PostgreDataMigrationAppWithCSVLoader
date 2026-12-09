@@ -4,6 +4,7 @@ These run *after* the staging table has been populated and *before* (or after)
 promotion. They are the substantive correctness checks: row counts, column
 contents, NOT NULL audits, duplicate keys, and per-row spot checks.
 """
+
 from __future__ import annotations
 
 import datetime as _dt
@@ -25,9 +26,7 @@ def _scalar(conn, query, params: tuple = ()) -> Any:
     return row[0] if row else None
 
 
-def run_integrity_checks(
-    conn, job: JobConfig, csv_df: pd.DataFrame, rows_in_staging: int
-) -> StageResult:
+def run_integrity_checks(conn, job: JobConfig, csv_df: pd.DataFrame, rows_in_staging: int) -> StageResult:
     stage = StageResult(stage="integrity")
 
     # Resolve the primary-key column once (BUG-03). The CSV side is indexed
@@ -42,10 +41,7 @@ def run_integrity_checks(
     stage.record(
         "row_count_parity",
         pct_dropped <= job.thresholds.max_pct_rows_dropped,
-        detail=(
-            f"csv={csv_rows}, staging={rows_in_staging}, "
-            f"dropped={dropped} ({pct_dropped:.2f}%)"
-        ),
+        detail=(f"csv={csv_rows}, staging={rows_in_staging}, dropped={dropped} ({pct_dropped:.2f}%)"),
         metric={
             "csv_rows": csv_rows,
             "staging_rows": rows_in_staging,
@@ -69,11 +65,7 @@ def run_integrity_checks(
         )
 
     # -- 3. Duplicate primary keys -----------------------------------------
-    dup_q = pgsql.SQL(
-        "SELECT COUNT(*) FROM ("
-        "  SELECT {} FROM {} GROUP BY {} HAVING COUNT(*) > 1"
-        ") AS dups"
-    ).format(
+    dup_q = pgsql.SQL("SELECT COUNT(*) FROM (  SELECT {} FROM {} GROUP BY {} HAVING COUNT(*) > 1) AS dups").format(
         pgsql.Identifier(pk_db),
         pgsql.Identifier(job.staging_table),
         pgsql.Identifier(pk_db),
@@ -91,10 +83,7 @@ def run_integrity_checks(
         if not col.unique:
             continue
         u_q = pgsql.SQL(
-            "SELECT COUNT(*) FROM ("
-            "  SELECT {} FROM {} WHERE {} IS NOT NULL"
-            "  GROUP BY {} HAVING COUNT(*) > 1"
-            ") AS dups"
+            "SELECT COUNT(*) FROM (  SELECT {} FROM {} WHERE {} IS NOT NULL  GROUP BY {} HAVING COUNT(*) > 1) AS dups"
         ).format(
             pgsql.Identifier(col.db_column),
             pgsql.Identifier(job.staging_table),
@@ -116,16 +105,15 @@ def run_integrity_checks(
             continue
 
         with conn.cursor() as cur:
-            cur.execute(pgsql.SQL("SELECT {}, {} FROM {}").format(
-                pgsql.Identifier(pk_db),
-                pgsql.Identifier(col.db_column),
-                pgsql.Identifier(job.staging_table),
-            ))
+            cur.execute(
+                pgsql.SQL("SELECT {}, {} FROM {}").format(
+                    pgsql.Identifier(pk_db),
+                    pgsql.Identifier(col.db_column),
+                    pgsql.Identifier(job.staging_table),
+                )
+            )
             db_rows = cur.fetchall()
-        db_map = {
-            _normalize(r[0], job.primary_key_spec.type): r[1]
-            for r in db_rows
-        }
+        db_map = {_normalize(r[0], job.primary_key_spec.type): r[1] for r in db_rows}
 
         # Build the CSV map keyed by the PK's normalized value so we can
         # join numerics-as-strings against numerics-as-Decimals.
@@ -137,9 +125,7 @@ def run_integrity_checks(
                 job.primary_key_spec.type,
             )
             raw = row[col.csv_name]
-            csv_map[key] = (
-                None if (pd.isna(raw) or raw in null_set) else raw
-            )
+            csv_map[key] = None if (pd.isna(raw) or raw in null_set) else raw
 
         mismatches: List[Dict[str, Any]] = []
         for k, csv_v in csv_map.items():
@@ -155,7 +141,8 @@ def run_integrity_checks(
             f"column_value_match.{col.db_column}",
             not mismatches,
             detail=(
-                f"All {len(csv_map)} values match" if not mismatches
+                f"All {len(csv_map)} values match"
+                if not mismatches
                 else f"{len(mismatches)} mismatch(es): {mismatches}"
             ),
         )
@@ -164,15 +151,14 @@ def run_integrity_checks(
     type_lookup = {c.db_column: c.type for c in job.columns}
     for i, sc in enumerate(job.spot_checks, start=1):
         where_clause = pgsql.SQL(" AND ").join(
-            pgsql.SQL("{} = %s").format(pgsql.Identifier(k))
-            for k in sc.row_match.keys()
+            pgsql.SQL("{} = %s").format(pgsql.Identifier(k)) for k in sc.row_match.keys()
         )
         params = tuple(sc.row_match.values())
-        cols_select = pgsql.SQL(", ").join(
-            pgsql.Identifier(k) for k in sc.assert_values.keys()
-        )
+        cols_select = pgsql.SQL(", ").join(pgsql.Identifier(k) for k in sc.assert_values.keys())
         spot_q = pgsql.SQL("SELECT {} FROM {} WHERE {}").format(
-            cols_select, pgsql.Identifier(job.staging_table), where_clause,
+            cols_select,
+            pgsql.Identifier(job.staging_table),
+            where_clause,
         )
         with conn.cursor() as cur:
             cur.execute(spot_q, params)
@@ -206,6 +192,7 @@ def run_integrity_checks(
 # Type-aware value normalization. Used both for column-by-column equality
 # checks and for spot-check assertions. Always returns a comparable Python
 # value or None.
+
 
 def _normalize(v: Any, type_: str) -> Any:
     """Normalize a value before comparison.

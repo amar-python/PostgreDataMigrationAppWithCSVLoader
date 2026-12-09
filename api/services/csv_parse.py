@@ -10,9 +10,9 @@ from __future__ import annotations
 import csv
 import io
 import re
+from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any, Optional
-from collections.abc import Callable
 
 ALLOWED_TYPES = ["int8", "numeric", "date", "timestamptz", "boolean", "text"]
 
@@ -74,9 +74,36 @@ _BOOL_FALSE = {"false", "f", "no", "n", "0"}
 _IDENT_RE = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
 
 
+_DELIMITERS = ",;\t|"
+
+
+def detect_delimiter(text: str) -> str:
+    """Pick the delimiter from the header line: comma if it has one, else the most frequent of ``; tab |``.
+
+    Only characters outside double quotes count. A header with no candidate at all (one column) is read as comma.
+    Decided from the header alone, so a file whose header has a comma parses exactly as before.
+    """
+    counts = dict.fromkeys(_DELIMITERS, 0)
+    in_quotes = False
+    for ch in text[1:] if text.startswith("﻿") else text:
+        if ch == '"':
+            in_quotes = not in_quotes
+        elif in_quotes:
+            continue
+        elif ch in "\r\n":
+            break
+        elif ch in counts:
+            counts[ch] += 1
+    if counts[","]:
+        return ","
+    best = max(_DELIMITERS[1:], key=lambda d: counts[d])
+    return best if counts[best] else ","
+
+
 def parse_csv(text: str, max_rows: int | None = None) -> list[list[str]]:
     """Parse CSV handling quoted fields, escaped quotes and embedded newlines.
 
+    The delimiter comes from :func:`detect_delimiter` (comma, semicolon, tab or pipe).
     ``max_rows`` stops after that many rows (the preview needs only the first ones).
     """
     rows: list[list[str]] = []
@@ -84,6 +111,7 @@ def parse_csv(text: str, max_rows: int | None = None) -> list[list[str]]:
     row: list[str] = []
     in_quotes = False
     src = text[1:] if text.startswith("﻿") else text
+    delimiter = detect_delimiter(src)
     i = 0
     n = len(src)
     while i < n:
@@ -104,7 +132,7 @@ def parse_csv(text: str, max_rows: int | None = None) -> list[list[str]]:
             in_quotes = True
             i += 1
             continue
-        if ch == ",":
+        if ch == delimiter:
             row.append(field)
             field = ""
             i += 1
@@ -175,9 +203,7 @@ def _base_column_name(header: str, idx: int) -> str:
     return base
 
 
-def apply_header_mapping(
-    headers: list[str], mapping: list[dict[str, Any]] | None
-) -> tuple[list[str], str | None]:
+def apply_header_mapping(headers: list[str], mapping: list[dict[str, Any]] | None) -> tuple[list[str], str | None]:
     """Apply user-confirmed header renames (#186) to the raw header row.
 
     ``mapping`` is a list of ``{"original": ..., "renamed": ...}``. A blank
@@ -206,8 +232,10 @@ def apply_header_mapping(
     for base, idxs in by_base.items():
         if len(idxs) > 1 and renamed_idx.intersection(idxs):
             clash = next(i for i in idxs if i in renamed_idx)
-            return headers, (f'Renaming a column to "{mapped[clash]}" would give two columns the '
-                             f'name "{base}". Choose a different name.')
+            return headers, (
+                f'Renaming a column to "{mapped[clash]}" would give two columns the '
+                f'name "{base}". Choose a different name.'
+            )
     return mapped, None
 
 
@@ -222,8 +250,10 @@ def extra_cells(raw: list[str], width: int) -> list[str]:
 
 
 def ragged_row_reason(raw: list[str], width: int) -> str:
-    return (f"Row has {len(raw)} cells but the header has {width}; "
-            f"the extra value(s) would be lost, so the row was not imported.")
+    return (
+        f"Row has {len(raw)} cells but the header has {width}; "
+        f"the extra value(s) would be lost, so the row was not imported."
+    )
 
 
 def valid_identifier(name: str) -> bool:
