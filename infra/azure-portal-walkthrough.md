@@ -138,7 +138,7 @@ $ACR_LOGIN = "$ACR_NAME.azurecr.io"
 az acr login --name $ACR_NAME
 
 # Build & push
-docker build -f PostgreDataMigrationApp/infra/Dockerfile -t "$ACR_LOGIN/te-migration:dev" .
+docker build -f PostgreDataMigrationAppWithCSVLoader/infra/Dockerfile -t "$ACR_LOGIN/te-migration:dev" .
 docker push "$ACR_LOGIN/te-migration:dev"
 ```
 
