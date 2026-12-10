@@ -1,6 +1,6 @@
 # Deploying to Azure — Dev environment
 
-This guide walks you through deploying the PostgreDataMigrationApp Dev
+This guide walks you through deploying the PostgreDataMigrationAppWithCSVLoader Dev
 environment to Azure using Azure Container Instances (compute) +
 Azure Container Apps (PostgreSQL). It covers three paths:
 
@@ -154,7 +154,7 @@ Run the **Azure infra — terraform apply (Dev)** workflow with action
 ## Path 2 — Terraform from your laptop
 
 ```powershell
-cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai\PostgreDataMigrationApp\infra\terraform"
+cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai\PostgreDataMigrationAppWithCSVLoader\infra\terraform"
 
 # Install Terraform first: https://developer.hashicorp.com/terraform/install
 # Install Azure CLI:       https://learn.microsoft.com/cli/azure/install-azure-cli
@@ -184,7 +184,7 @@ $ACR_LOGIN = (terraform output -raw acr_login_server)
 
 Push-Location "$env:USERPROFILE\OneDrive\Desktop\Migration using ai"
 az acr login --name $ACR
-docker build -f PostgreDataMigrationApp/infra/Dockerfile -t "$ACR_LOGIN/te-migration:dev" .
+docker build -f PostgreDataMigrationAppWithCSVLoader/infra/Dockerfile -t "$ACR_LOGIN/te-migration:dev" .
 docker push "$ACR_LOGIN/te-migration:dev"
 Pop-Location
 ```

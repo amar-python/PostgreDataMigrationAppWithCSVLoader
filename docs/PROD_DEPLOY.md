@@ -1,4 +1,4 @@
-# Production deployment — PostgreDataMigrationApp
+# Production deployment — PostgreDataMigrationAppWithCSVLoader
 
 Companion to `docs/AZURE_DEPLOY.md` (the Dev guide). This file covers the
 Prod variant: Azure Database for PostgreSQL Flexible Server with HA +
