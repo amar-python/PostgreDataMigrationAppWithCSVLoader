@@ -18,9 +18,15 @@ BEGIN
 -- SECTION A: ORGANISATIONS — Seed data presence
 -- ─────────────────────────────────────────────────────────────────────────────
 
-   -- A01: correct row count
-   SELECT COUNT(*) INTO v_count FROM organisations;
-   PERFORM assert_equals('organisations', 'A01 — Row count = 5', 5::BIGINT, v_count);
+   -- A01: the seeded organisations are present. Rows the app has written (origin = 'app') are kept,
+   -- so the total is not fixed; the seeded five, from tests/data/baseline/organisations.csv, must all be there.
+   SELECT COUNT(*) INTO v_count FROM organisations
+    WHERE org_id IN ('10000000-0000-0000-0000-000000000004'::UUID,
+         '10000000-0000-0000-0000-000000000001'::UUID,
+         '10000000-0000-0000-0000-000000000002'::UUID,
+         '10000000-0000-0000-0000-000000000005'::UUID,
+         '10000000-0000-0000-0000-000000000003'::UUID);
+   PERFORM assert_equals('organisations', 'A01 — Seeded organisations present (5)', 5::BIGINT, v_count);
 
    -- A02: CASG exists
    SELECT COUNT(*) INTO v_count
@@ -73,11 +79,15 @@ BEGIN
       ' (name, org_type, country) VALUES (NULL, ''government'', ''AU'')'
    );
 
-   -- B03: reject duplicate name (UNIQUE)
+   -- B03: reject duplicate name (UNIQUE). The conflicting row is our own fixture, not a seed
+   -- row: staging and prod are unseeded, and the old version then inserted a real row that stayed.
+   EXECUTE 'INSERT INTO ' || v_schema || '.organisations' ||
+      ' (org_id, name, org_type, country) VALUES (''ee700000-0000-0000-0000-00000000000a'',' ||
+      ' ''ZZ duplicate-name fixture'', ''prime'', ''AU'')';
    PERFORM assert_raises(
       'organisations', 'B03 — Duplicate org name rejected by UNIQUE constraint',
       'INSERT INTO ' || v_schema || '.organisations' ||
-      ' (name, org_type, country) VALUES (''Leidos Australia'', ''prime'', ''AU'')'
+      ' (name, org_type, country) VALUES (''ZZ duplicate-name fixture'', ''prime'', ''AU'')'
    );
 
 -- ─────────────────────────────────────────────────────────────────────────────
@@ -164,5 +174,7 @@ BEGIN
                   'te_analyst', 'NV1', '$2b$12$hash') $q$
    );
 
+   -- Remove the B03 fixture (nothing references it).
+   EXECUTE 'DELETE FROM ' || v_schema || '.organisations WHERE org_id = ''ee700000-0000-0000-0000-00000000000a''';
 END;
 $$;

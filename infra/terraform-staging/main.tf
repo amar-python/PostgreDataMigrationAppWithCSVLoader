@@ -1,4 +1,4 @@
-# main.tf - Azure Staging environment for PostgreDataMigrationApp
+# main.tf - Azure Staging environment for PostgreDataMigrationAppWithCSVLoader
 #
 # Same architecture tier as Prod (infra/terraform-prod/main.tf) — staging
 # exists to validate against prod-like infra before a real prod release, so
@@ -56,7 +56,7 @@ provider "azurerm" {
 locals {
   suffix = random_string.suffix.result
   tags = {
-    project     = "PostgreDataMigrationApp"
+    project     = "PostgreDataMigrationAppWithCSVLoader"
     environment = "staging"
     managed_by  = "terraform"
     cost_center = var.cost_center
@@ -294,7 +294,7 @@ resource "azurerm_container_registry" "acr" {
   resource_group_name           = azurerm_resource_group.rg.name
   location                      = azurerm_resource_group.rg.location
   sku                           = "Premium"
-  admin_enabled                 = false # Use managed identity
+  admin_enabled                 = false                       # Use managed identity
   public_network_access_enabled = var.bootstrap_public_access # true only for the bootstrap apply (#299)
   tags                          = local.tags
 

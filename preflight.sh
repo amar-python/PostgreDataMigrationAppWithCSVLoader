@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# preflight.sh - pre-deploy smoke checks for PostgreDataMigrationApp (Linux/Mac/Git-Bash)
+# preflight.sh - pre-deploy smoke checks for PostgreDataMigrationAppWithCSVLoader (Linux/Mac/Git-Bash)
 #
 # Usage:
 #   ./preflight.sh                    # check everything
@@ -87,7 +87,7 @@ check() {
 
 echo
 echo "${C}===========================================================${X}"
-echo "${C} PostgreDataMigrationApp - preflight smoke checks${X}"
+echo "${C} PostgreDataMigrationAppWithCSVLoader - preflight smoke checks${X}"
 echo "${C}===========================================================${X}"
 echo
 
@@ -108,7 +108,7 @@ check 'psql on PATH'                opt 'Add PG client to PATH. brew install pos
 # ----- Project files -----
 echo
 echo "${C}Project files${X}"
-check 'in project root (build/ tests/ evals/)' req 'cd into the PostgreDataMigrationApp folder first' \
+check 'in project root (build/ tests/ evals/)' req 'cd into the PostgreDataMigrationAppWithCSVLoader folder first' \
       bash -c '[ -d build ] && [ -d tests ] && [ -d evals ]'
 check 'evals/runner.py exists'      req 'Project files missing/corrupt' test -f evals/runner.py
 check 'build/deploy_all.sh exists'  req 'Project files missing/corrupt' test -f build/deploy_all.sh
@@ -116,7 +116,7 @@ check 'build/deploy_all.sh exists'  req 'Project files missing/corrupt' test -f 
 # ----- Git state -----
 echo
 echo "${C}Git state${X}"
-check 'inside a git repo'           req 'Not a git repo. Did you clone PostgreDataMigrationApp?' \
+check 'inside a git repo'           req 'Not a git repo. Did you clone PostgreDataMigrationAppWithCSVLoader?' \
       git rev-parse --is-inside-work-tree
 check 'working tree clean'          opt 'Uncommitted changes. git status; commit or stash before deploying.' \
       bash -c '[ -z "$(git status --porcelain)" ]'
