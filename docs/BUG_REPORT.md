@@ -1,6 +1,6 @@
 # BUG_REPORT
 
-Append-only historical log of every bug found in PostgreDataMigrationApp (backend + `api/` + `frontend/`). First opened 2026-08-02.
+Append-only historical log of every bug found in PostgreDataMigrationAppWithCSVLoader (backend + `api/` + `frontend/`). First opened 2026-08-02.
 
 ## How to use this file
 
@@ -306,8 +306,8 @@ The merge added `api/` (FastAPI backend), `frontend/` (React + TanStack Start), 
 
 1. Clone the repo fresh:
    ```bash
-   git clone https://github.com/amar-python/PostgreDataMigrationApp.git
-   cd PostgreDataMigrationApp
+   git clone https://github.com/amar-python/PostgreDataMigrationAppWithCSVLoader.git
+   cd PostgreDataMigrationAppWithCSVLoader
    ```
 2. Read `README.md` end-to-end — no mention of the Web UI, no mention of a REST API, no mention of `api/` or `frontend/`.
 3. Read `docs/ARCHITECTURE.md` — describes only three layers (`build/`, `tests/`, `evals/`); no `api/` or `frontend/` entry.
@@ -868,15 +868,15 @@ The `/_authenticated/` route overrides these for `/`, but the 404 page and any f
 4. View page source (Ctrl+U) — every `og:*` / `twitter:*` tag says Lovable.
 5. Share the link on Slack/Twitter — link preview shows the Lovable branding.
 
-**Suggested fix:** replace with project-appropriate branding in `__root.tsx`, e.g. `"CSV Migrator — PostgreDataMigrationApp"`.
+**Suggested fix:** replace with project-appropriate branding in `__root.tsx`, e.g. `"CSV Migrator — PostgreDataMigrationAppWithCSVLoader"`.
 
 **Actions taken for resolution:**
 
-1. Replaced the `title`, `description`, `author`, `og:title`, `og:description` tags in `frontend/src/routes/__root.tsx` with CSV Migrator / PostgreDataMigrationApp branding.
+1. Replaced the `title`, `description`, `author`, `og:title`, `og:description` tags in `frontend/src/routes/__root.tsx` with CSV Migrator / PostgreDataMigrationAppWithCSVLoader branding.
 2. Removed the `twitter:site` tag pointing to `@Lovable` (no equivalent project handle yet).
 3. Kept `og:type` and `twitter:card` unchanged — those are structural, not brand.
 4. Added a BUG-024 code comment explaining that the CSV Migrator route at `/` overrides these for its page, so these defaults only surface on the 404 page and any future route without its own `head:` block.
-5. Manual verification: browsing to `http://localhost:5173/does-not-exist` now shows "CSV Migrator — PostgreDataMigrationApp" in the tab.
+5. Manual verification: browsing to `http://localhost:5173/does-not-exist` now shows "CSV Migrator — PostgreDataMigrationAppWithCSVLoader" in the tab.
 
 **Resolution 2026-08-02:** default meta/OG/title rebranded. The `_authenticated/index.tsx` route's more specific title continues to win on `/`.
 

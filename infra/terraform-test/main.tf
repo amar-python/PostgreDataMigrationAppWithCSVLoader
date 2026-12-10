@@ -1,4 +1,4 @@
-# main.tf - Azure Test environment for PostgreDataMigrationApp
+# main.tf - Azure Test environment for PostgreDataMigrationAppWithCSVLoader
 #
 # Same architecture tier as Prod (infra/terraform-prod/main.tf) — like
 # Staging, Test deliberately does NOT reuse Dev's cheaper Container Apps
@@ -57,7 +57,7 @@ provider "azurerm" {
 locals {
   suffix = random_string.suffix.result
   tags = {
-    project     = "PostgreDataMigrationApp"
+    project     = "PostgreDataMigrationAppWithCSVLoader"
     environment = "test"
     managed_by  = "terraform"
     cost_center = var.cost_center

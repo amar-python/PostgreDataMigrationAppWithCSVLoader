@@ -1,4 +1,5 @@
 """Unit tests for src/watcher.py — covers BUG-16 and BUG-17."""
+
 from __future__ import annotations
 
 import threading
@@ -8,7 +9,6 @@ from pathlib import Path
 import pytest
 
 from src.watcher import _wait_for_stable_size
-
 
 pytestmark = pytest.mark.unit
 

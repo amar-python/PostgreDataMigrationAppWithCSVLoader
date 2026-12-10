@@ -1,4 +1,4 @@
-# preflight.ps1 - pre-deploy smoke checks for PostgreDataMigrationApp (Windows)
+# preflight.ps1 - pre-deploy smoke checks for PostgreDataMigrationAppWithCSVLoader (Windows)
 #
 # Usage:
 #   .\preflight.ps1                       # check everything
@@ -70,7 +70,7 @@ function Test-Check {
 
 Write-Host ""
 Write-Host "===========================================================" -ForegroundColor Cyan
-Write-Host " PostgreDataMigrationApp - preflight smoke checks (Windows)" -ForegroundColor Cyan
+Write-Host " PostgreDataMigrationAppWithCSVLoader - preflight smoke checks (Windows)" -ForegroundColor Cyan
 Write-Host "===========================================================" -ForegroundColor Cyan
 Write-Host ""
 
@@ -111,7 +111,7 @@ Write-Host "Project files" -ForegroundColor Cyan
 
 Test-Check 'in project root (build/, tests/, evals/ exist)' {
     (Test-Path build) -and (Test-Path tests) -and (Test-Path evals)
-} -FixHint 'cd into the PostgreDataMigrationApp folder before running this script'
+} -FixHint 'cd into the PostgreDataMigrationAppWithCSVLoader folder before running this script'
 
 Test-Check 'evals/runner.py exists' {
     Test-Path 'evals\runner.py'

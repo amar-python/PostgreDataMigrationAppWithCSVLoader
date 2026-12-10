@@ -28,7 +28,7 @@ Push-Location $ProjectRoot
 try {
     Write-Host ""
     Write-Host "===========================================================" -ForegroundColor Cyan
-    Write-Host " PostgreDataMigrationApp - build" -ForegroundColor Cyan
+    Write-Host " PostgreDataMigrationAppWithCSVLoader - build" -ForegroundColor Cyan
     Write-Host " tag         : $Tag" -ForegroundColor Cyan
     Write-Host " mode        : $(if ($UseAcrBuild) {'az acr build (cloud)'} else {'docker build (local)'})" -ForegroundColor Cyan
     Write-Host " push to ACR : $(if ($Push) {'yes'} else {'no'})" -ForegroundColor Cyan
