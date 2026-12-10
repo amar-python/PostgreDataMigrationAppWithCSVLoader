@@ -28,6 +28,7 @@ from api.config import settings
 from api.db import Conn, fetch_one
 from api.services.csv_parse import (
     ALLOWED_TYPES,
+    MalformedCsv,
     apply_header_mapping,
     cast_value,
     parse_csv,
@@ -162,7 +163,10 @@ def upload_dynamic(
     file_hash = hashlib.sha256(content.encode("utf-8")).hexdigest()
     _log(logs, "hash", f"Computed content hash {file_hash[:12]}…")
 
-    rows = parse_csv(content)
+    try:
+        rows = parse_csv(content)
+    except MalformedCsv as exc:  # #472: refuse before any row is read
+        return {"status": "invalid_structure", "reason": "malformed_csv", "message": str(exc), "logs": logs}
     _log(logs, "parse", f"Parsed {len(rows)} raw rows (including header)", count=len(rows))
     refused = _structure_problem(rows, logs)
     if refused:
