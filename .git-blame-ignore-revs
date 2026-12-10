@@ -1,0 +1,10 @@
+# Commits that only reformat code, so `git blame` shows who last changed what a line does (#324).
+# GitHub's blame view reads this file. For `git blame` locally, once per clone:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Add a commit here only when it changes nothing but formatting.
+
+# ruff format and import order over the tree, except csv_loader/ (formatted in the commit below)
+20cd32e8e8a203e9db27091cd74f861c5509e994
+
+# ruff format and import order over csv_loader/, left out of the commit above until #431-#435 merged
+a95ebcaf59e6ebd0209e0b68cf89f5838ea0c9dc

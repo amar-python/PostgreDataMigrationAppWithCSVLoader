@@ -6,17 +6,19 @@
 # #327: the base image is pinned by digest (the tag alone can move under the same name); Dependabot's docker
 # ecosystem proposes the new digest when the tag moves. The tag stays for people and for Dependabot.
 # Python 3.12: the one supported version (DECISIONS/2026-11-24-one-python-version.md).
-FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
-# Debian's security update for the package the image scan flagged (#326): zlib1g. The base image
-# is rebuilt only now and then; the fix is in Debian's archive sooner. Only the named package is
-# upgraded, and the line does nothing once the base image carries the fix.
+# Debian's security updates for the packages the image scan flagged (#326): zlib1g, libzstd1 and OpenSSL
+# (libssl3t64, openssl, openssl-provider-legacy: CVE-2026-107494, CVE-2026-124709). The base image
+# is rebuilt only now and then; the fixes are in Debian's archive sooner. Only the named packages are
+# upgraded, and the line does nothing once the base image carries the fixes.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends --only-upgrade zlib1g \
+ && apt-get install -y --no-install-recommends --only-upgrade \
+      zlib1g libzstd1 libssl3t64 openssl openssl-provider-legacy libc-bin bsdutils libmount1 \
  && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --system --uid 10001 --create-home --home-dir /home/app app

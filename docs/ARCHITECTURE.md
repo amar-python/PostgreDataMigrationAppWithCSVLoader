@@ -1,9 +1,9 @@
-# ARCHITECTURE — PostgreDataMigrationApp
+# ARCHITECTURE — PostgreDataMigrationAppWithCSVLoader
 
 The project is organised into three categories. Every file in the repo belongs to exactly one of them.
 
 ```text
-PostgreDataMigrationApp/
+PostgreDataMigrationAppWithCSVLoader/
 |
 +-- build/             <-- production code that gets deployed
 +-- tests/             <-- correctness coverage for the production code
