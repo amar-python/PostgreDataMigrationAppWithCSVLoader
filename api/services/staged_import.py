@@ -39,6 +39,7 @@ from api.db import Conn, fetch_one
 from api.services.audit import current_actor, write_audit
 from api.services.csv_parse import (
     ALLOWED_TYPES,
+    MalformedCsv,
     apply_header_mapping,
     cast_value,
     extra_cells,
@@ -92,7 +93,10 @@ def prepare(
     ponytail: duplicates the loader's structural checks; the loader's own path goes away once
     the frontend uses this flow (ADR-0002), so they aren't shared.
     """
-    rows = parse_csv(content)
+    try:
+        rows = parse_csv(content)
+    except MalformedCsv as exc:  # #472
+        raise WorkflowError(422, str(exc), reason="malformed_csv") from exc
     if not rows:
         raise WorkflowError(422, "This CSV is empty — no header row and no data rows were detected.", reason="empty")
     if len(rows) == 1:

@@ -18,7 +18,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # upgraded, and the line does nothing once the base image carries the fixes.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends --only-upgrade \
-      zlib1g libzstd1 libssl3t64 openssl openssl-provider-legacy \
+      zlib1g libzstd1 libssl3t64 openssl openssl-provider-legacy libc-bin bsdutils libmount1 \
  && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --system --uid 10001 --create-home --home-dir /home/app app
