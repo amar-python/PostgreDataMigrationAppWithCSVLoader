@@ -63,7 +63,7 @@ Test-layer codes used in column headers below:
 | **BR-17** | The framework shall **gracefully degrade** when an optional dependency (PostgreSQL, psql, Internet) is unavailable: tests skip cleanly rather than crashing. | `evals/runner.py` design intent |
 | **BR-18** | Every regression run shall produce a **machine-readable JSON report** persisted under `evals/reports/<run_id>/`. | `evals/runner.py` behaviour |
 | **BR-19** | The build, test, and eval layers shall be **physically segregated** so a change to one cannot inadvertently break the others' contract. | `docs/ARCHITECTURE.md` |
-| **BR-20** | The full SQL test suite shall reach **159 of 159 assertions passing** (100.0 % pass rate) on every release. *(Count changed from 142 on 2026-11-24, erratum E-05, §6.5; the suite has had 159 since suite 06 was added.)* | README §"159-assertion SQL test suite", `tests/run_all_tests.sql` |
+| **BR-20** | The full SQL test suite shall have every assertion it runs pass (100.0 % pass rate) on every release, and shall run all 159 assertions in seeded environments (dev, test). In unseeded environments, seed-dependent checks are recorded NOT RUN, as listed in `tests/framework/seed_dependent_checks.sql`. *(Count changed from 142 on 2026-11-24, erratum E-05, §6.5; the suite has had 159 since suite 06 was added.)* | README §"159-assertion SQL test suite", `tests/run_all_tests.sql` |
 
 ### ART extension requirements (added 2026-10-26)
 

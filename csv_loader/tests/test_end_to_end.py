@@ -1,17 +1,16 @@
 """End-to-end test: CSV -> staging -> integrity -> promotion -> target."""
+
 from __future__ import annotations
 
 import pytest
 
-from src.migrator import run_job
 from src.config import load_db_config
+from src.migrator import run_job
 from src.reporting import Reporter
 
 
 @pytest.mark.integration
-def test_end_to_end_users_job_succeeds(
-    pg_conn, users_job, fresh_target_table
-):
+def test_end_to_end_users_job_succeeds(pg_conn, users_job, fresh_target_table):
     """Given fresh_target_table and sample_data/users.csv (10 rows), run_job with promote=True should copy all rows to the target table (count == 10)."""
     db = load_db_config()
     reporter = Reporter()
@@ -19,9 +18,7 @@ def test_end_to_end_users_job_succeeds(
     reporter.write_summary()
 
     assert ok, [
-        (s.stage, [c.detail for c in s.checks if not c.passed])
-        for s in reporter.job_reports[0].stages
-        if not s.passed
+        (s.stage, [c.detail for c in s.checks if not c.passed]) for s in reporter.job_reports[0].stages if not s.passed
     ]
 
     # Confirm the target really got the rows
@@ -32,9 +29,7 @@ def test_end_to_end_users_job_succeeds(
 
 
 @pytest.mark.integration
-def test_dry_run_does_not_promote(
-    pg_conn, users_job, fresh_target_table
-):
+def test_dry_run_does_not_promote(pg_conn, users_job, fresh_target_table):
     """Given fresh_target_table, run_job with promote=False should populate staging (10 rows from sample_data/users.csv) but leave the target table empty."""
     db = load_db_config()
     reporter = Reporter()

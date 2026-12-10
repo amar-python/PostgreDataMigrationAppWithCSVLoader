@@ -3,6 +3,12 @@
 # On by default. This app is for on-premises and air-gapped installs, so nothing is sent out.
 gatherUsageStats = false
 
+[client]
+# Streamlit's default ("full") shows a person the Python traceback and the error's own text, which can carry a database
+# host, a path or part of a query. "none" shows a plain message instead; the details stay in the server log (#461).
+# The React app showed only "This page didn't load".
+showErrorDetails = "none"
+
 [server]
 # The API refuses a file over MAX_UPLOAD_BYTES (50 MiB = 52,428,800 bytes by default). Streamlit counts a megabyte as
 # 1,000,000 bytes and takes whole megabytes only, so no number makes the two equal. This one is just above the API's,

@@ -1,6 +1,6 @@
 {
   "scenario": "01_fresh_deploy_then_all_tests_pass",
-  "description": "Fresh Dev deploy followed by run_all_tests.sql must report 159/159 pass. min_total_assertions equals the number of assertions in tests/suites/*.sql; tests/unit/test_tier_s_threshold.py fails if they differ (#303).",
+  "description": "Fresh Dev deploy followed by run_all_tests.sql must report 159/159 pass. min_total_assertions equals the count from tests/unit/test_tier_s_threshold.py (SQL assert calls plus suite 06 tf_record names, excluding SKIP alternates); the gate fails if they differ (#303).",
   "expected": {
     "deploy_exit_code": 0,
     "tests_exit_code": 0,

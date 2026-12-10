@@ -85,10 +85,10 @@ clear
 echo -e "${BOLD}${CYAN}"
 cat << 'BANNER'
   ╔══════════════════════════════════════════════════════════════╗
-  ║       PostgreDataMigrationApp — Database Setup Wizard        ║
+  ║ PostgreDataMigrationAppWithCSVLoader — Database Setup Wizard ║
   ║   Supports: PostgreSQL · MariaDB · SQLite · InfluxDB         ║
   ║             Redis · Teradata                                  ║
-  ║   github.com/amar-python/PostgreDataMigrationApp             ║
+  ║  github.com/amar-python/PostgreDataMigrationAppWithCSVLoader ║
   ╚══════════════════════════════════════════════════════════════╝
 BANNER
 echo -e "${NC}"

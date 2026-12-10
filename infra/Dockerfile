@@ -16,7 +16,7 @@
 #                  passed to psql by \getenv, never written to a file or logged.
 # `render` prints the launcher it would use, without touching PostgreSQL.
 #
-# Build from the PostgreDataMigrationApp repo root:
+# Build from the PostgreDataMigrationAppWithCSVLoader repo root:
 #   docker build -f infra/Dockerfile -t te-migration:dev .
 #
 # Or via az acr build (no local Docker needed):
@@ -33,7 +33,7 @@
 # #327: the base image is pinned by digest (the tag alone can move under the same name); Dependabot's docker
 # ecosystem proposes the new digest when the tag moves. The tag stays for people and for Dependabot.
 # Python 3.12: the one supported version (DECISIONS/2026-11-24-one-python-version.md).
-FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS base
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS base
 
 # psql client + bash + curl for libpq env-var support and shell scripts
 RUN apt-get update \
@@ -58,8 +58,8 @@ RUN groupadd --gid 1001 app \
 WORKDIR /opt/migration
 
 # Copy only what the runner needs (NOT the .git folder, IDE configs, etc.).
-# Build context is the PostgreDataMigrationApp repo root, so paths are
-# relative to that — NO `PostgreDataMigrationApp/` prefix.
+# Build context is the PostgreDataMigrationAppWithCSVLoader repo root, so paths are
+# relative to that — NO `PostgreDataMigrationAppWithCSVLoader/` prefix.
 #
 # RV-S4 (#174): build/ is copied as an explicit source list, NOT as
 # `COPY build/ ./build/`. A broad copy pulls in whatever a developer's checkout
