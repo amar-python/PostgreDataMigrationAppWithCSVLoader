@@ -35,6 +35,7 @@ from psycopg2.extensions import connection, cursor
 from api.config import TE_TABLES
 from api.db import Conn, fetch_one
 from api.services.csv_parse import (
+    MalformedCsv,
     cast_value,
     parse_csv,
     pg_type_to_allowed_type,
@@ -200,7 +201,10 @@ def _check_file(
             "logs": logs,
         }
 
-    rows = parse_csv(content)
+    try:
+        rows = parse_csv(content)
+    except MalformedCsv as exc:  # #472: refuse before any row is read
+        return {"status": "invalid_structure", "reason": "malformed_csv", "message": str(exc), "logs": logs}
     if len(rows) < 2:
         return {
             "status": "invalid_structure",

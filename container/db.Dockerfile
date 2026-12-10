@@ -39,7 +39,7 @@ FROM postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aee
 RUN apt-get update \
  && apt-get install -y --no-install-recommends --only-upgrade \
       zlib1g libzstd1 libgssapi-krb5-2 libkrb5-3 libk5crypto3 libkrb5support0 \
-      libssl3t64 openssl openssl-provider-legacy \
+      libssl3t64 openssl openssl-provider-legacy libc-bin bsdutils libmount1 \
  && rm -rf /var/lib/apt/lists/*
 
 # The rebuilt gosu replaces the official one at the same path (docker-entrypoint.sh calls it

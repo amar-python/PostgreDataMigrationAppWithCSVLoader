@@ -15,10 +15,12 @@ import unittest
 
 import pytest
 from fastapi.testclient import TestClient
+from psycopg2 import sql
 
 from api.config import settings
 from api.db import Conn
 from api.main import app
+from api.tenancy import uploads_schema
 
 HEADER = "name,org_type,country"
 
@@ -142,3 +144,12 @@ class TeReuploadRegistry(unittest.TestCase):
             200,
             "the prior dynamic table must not have been dropped",
         )
+        # The row itself must survive too, not only the table (#467: the lost test checked both).
+        with Conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    sql.SQL("SELECT count(*) FROM {}.{}").format(
+                        sql.Identifier(uploads_schema()), sql.Identifier(table)
+                    )
+                )
+                self.assertEqual(cur.fetchone()[0], 1, "the prior dynamic table must still hold its one row")
