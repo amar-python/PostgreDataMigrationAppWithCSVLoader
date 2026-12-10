@@ -1,4 +1,4 @@
-# Evals package — PostgreDataMigrationApp
+# Evals package — PostgreDataMigrationAppWithCSVLoader
 
 > **Status update — 2026-09-10.** Tiers **E** and **X** are no longer deferred:
 > both are implemented and have executing scenarios. The text below is preserved
@@ -47,7 +47,7 @@ In short: `tests/` proves the **code is correct**; `evals/` proves the **framewo
 ## Folder layout
 
 ```text
-PostgreDataMigrationApp/
+PostgreDataMigrationAppWithCSVLoader/
 └── evals/
     ├── PLAN.md                          ← this file
     ├── FAILURE_MODES.md                 ← failure-mode catalogue

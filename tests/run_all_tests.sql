@@ -41,14 +41,23 @@ CREATE SCHEMA IF NOT EXISTS te_test_harness;
 
 -- Expose per-env vars via current_setting() for PL/pgSQL DO blocks (:'var' doesn't
 -- substitute inside $dollar-quoted$ strings in psql 18).
+-- include_seed says whether this environment is loaded with build/te_seed_data.sql.
+-- run_tests.sh sets it per environment; a direct run without it counts as seeded.
+\if :{?include_seed}
+\else
+   \set include_seed true
+\endif
+
 SELECT
    set_config('search_path',    'te_test_harness,' || :'schema_name' || ',public', false),
    set_config('te.schema_name', :'schema_name',              false),
    set_config('te.app_user',    :'app_user',                 false),
-   set_config('te.conn_limit',  :'conn_limit',               false);
+   set_config('te.conn_limit',  :'conn_limit',               false),
+   set_config('te.include_seed', CASE WHEN :'include_seed' = 'true' THEN 'true' ELSE 'false' END, false);
 
 \echo '>> Loading test framework...'
 \i tests/framework/test_framework.sql
+\i tests/framework/seed_dependent_checks.sql
 
 \echo ''
 \echo '>> Running test suites...'

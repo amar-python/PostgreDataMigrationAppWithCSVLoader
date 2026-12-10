@@ -6,6 +6,7 @@ Usage:
     python main.py migrate --dry-run        # validate but don't promote
     python main.py watch --dir ./incoming   # watch a directory for CSVs
 """
+
 from __future__ import annotations
 
 import argparse

@@ -192,7 +192,7 @@ Numbers in parentheses reference the test numbers in the per-layer tables above.
 
 ```powershell
 # Python unit tests (11)
-cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai\PostgreDataMigrationApp"
+cd "$env:USERPROFILE\OneDrive\Desktop\Migration using ai\PostgreDataMigrationAppWithCSVLoader"
 python -m unittest discover -s tests -p "test*.py"
 
 # Tier P evals (23) — offline
