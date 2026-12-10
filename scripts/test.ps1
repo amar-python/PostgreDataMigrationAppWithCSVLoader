@@ -38,7 +38,7 @@ function Record { param([string]$Layer, [bool]$Pass, [string]$Detail = "")
 try {
     Write-Host ""
     Write-Host "===========================================================" -ForegroundColor Cyan
-    Write-Host " PostgreDataMigrationApp - test" -ForegroundColor Cyan
+    Write-Host " PostgreDataMigrationAppWithCSVLoader - test" -ForegroundColor Cyan
     Write-Host " env         : $Env" -ForegroundColor Cyan
     Write-Host " python      : $(if ($SkipSql -or $SkipEvals -or $OnlyPython) {'yes'} else {'yes'})" -ForegroundColor Cyan
     Write-Host " sql suite   : $(if ($SkipSql -or $OnlyPython) {'SKIP'} else {'yes'})" -ForegroundColor Cyan

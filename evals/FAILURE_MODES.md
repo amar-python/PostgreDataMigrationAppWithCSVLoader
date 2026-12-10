@@ -1,4 +1,4 @@
-# Failure-mode catalogue — PostgreDataMigrationApp
+# Failure-mode catalogue — PostgreDataMigrationAppWithCSVLoader
 
 Each row is a real-world data or operational scenario that *could* break the framework. For each: a concrete example, the **expected** behaviour, and the eval scenario number that proves it.
 

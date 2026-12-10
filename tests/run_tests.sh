@@ -54,8 +54,17 @@ declare -A ENV_APP_USER=(
 declare -A ENV_CONN_LIMIT=(
    [dev]="10"
    [test]="15"
-   [staging]="20"
+   [staging]="25"
    [prod]="50"
+)
+
+# Seeded environments run every check. Unseeded ones (SEED_STAGING=false, SEED_PROD=false,
+# docs/DATABASE_ENVIRONMENTS.md) record the seed-dependent checks as SKIP (NOT RUN).
+declare -A ENV_SEEDED=(
+   [dev]="true"
+   [test]="true"
+   [staging]="false"
+   [prod]="false"
 )
 
 ALL_ENVS=(dev test staging prod)
@@ -81,10 +90,31 @@ build_psql_vars() {
    local vars="--set schema_name=${schema}"
    vars+=" --set app_user=${ENV_APP_USER[$env]}"
    vars+=" --set conn_limit=${ENV_CONN_LIMIT[$env]}"
+   vars+=" --set include_seed=${ENV_SEEDED[$env]}"
    for kv in "${TABLE_VARS[@]}"; do
       vars+=" --set ${kv}"
    done
    echo "${vars}"
+}
+
+# Baseline check for seeded environments: every organisation in tests/data/baseline/organisations.csv
+# must still be present. App-created rows are kept (they are origin = 'app'), so this is not a total count.
+baseline_preflight() {
+   local env="$1"
+   local db="${ENV_DB[$env]}" schema="${ENV_SCHEMA[$env]}"
+   local baseline="${SCRIPT_DIR}/tests/data/baseline/organisations.csv"
+   local ids expected actual
+   ids=$(tail -n +2 "${baseline}" | cut -d, -f1 | grep -v '^$' | sed "s/.*/'&'/" | paste -sd, -)
+   expected=$(tail -n +2 "${baseline}" | grep -c . || true)
+   actual=$(psql -U "${PG_USER}" -h "${PG_HOST}" -p "${PG_PORT}" -d "${db}" -tA \
+            -c "SELECT count(*) FROM ${schema}.organisations WHERE org_id::text IN (${ids})" 2>/dev/null || echo "error")
+   if [[ "${actual}" != "${expected}" ]]; then
+      error "${env^^}: ${actual} of ${expected} baseline organisations present (tests/data/baseline/organisations.csv)."
+      error "A seeded organisation is missing. Reseed with build/deploy_all.sh --reset --yes ${env} (this drops the database)."
+      return 1
+   fi
+   log "${env^^}: all ${expected} baseline organisations present."
+   return 0
 }
 
 run_suite() {
@@ -97,6 +127,28 @@ run_suite() {
    separator
    info "Running tests against: ${env^^}  (db=${db}  schema=${schema})"
    separator
+
+   # Seeded environments: remove the rows the earlier test runs wrote (origin = 'test') before any
+   # suite runs. App-written rows (origin = 'app') are kept. The baseline check then confirms the
+   # seeded organisations are still there; if either step fails, nothing runs.
+   if [[ "${ENV_SEEDED[$env]}" == "true" ]]; then
+      info "${env^^}: removing test-created rows (origin = 'test') before running tests."
+      local clear_out
+      clear_out=$(mktemp)
+      if ! psql -U "${PG_USER}" -h "${PG_HOST}" -p "${PG_PORT}" -d "${db}" \
+            -v schema="${schema}" -v ON_ERROR_STOP=1 \
+            -f "${SCRIPT_DIR}/tests/cleanup/clear_test_rows.sql" >"${clear_out}" 2>&1; then
+         error "${env^^}: cleanup failed. Output:"; sed 's/^/      /' "${clear_out}" >&2
+         rm -f "${clear_out}"; FAILED_ENVS+=("${env}")
+         RESULTS["${env}"]="NOT RUN: cleanup refused or failed"; return
+      fi
+      rm -f "${clear_out}"
+      if ! baseline_preflight "${env}"; then
+         FAILED_ENVS+=("${env}")
+         RESULTS["${env}"]="NOT RUN: baseline organisations missing"
+         return
+      fi
+   fi
 
    local outfile
    outfile=$(mktemp /tmp/te_test_${env}_XXXXXX.out)

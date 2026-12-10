@@ -71,3 +71,15 @@ template's names, so a migration can drop or rename them by name.
   unique constraints are renamed by `te0002`. New tenants have the template's names.
 - The migration SQL and `te_core_schema.sql` are two copies of the same change. The
   comparison test is what keeps them agreeing; there is no generator.
+
+## Revision te0003: the origin tag (test cleanup)
+
+- Adds `origin` (`'app'` or `'test'`, default `'app'`) to the twelve mutable T&E tables in each
+  tenant. The default reads the session setting `te.origin`.
+- The API sets `te.origin = test` only when `TE_WRITE_ORIGIN=test` is in its environment. The test
+  process sets it in `tests/conftest.py`. The running app never sets it, so its rows are `app`.
+- The append-only tables (`uploads`, `audit_log`, ...) are not changed. Test-created rows there accumulate by design.
+- `tests/cleanup/clear_test_rows.sql` removes `origin = 'test'` rows, children before parents, before the
+  suites run. It refuses, and deletes nothing, if any `app` row depends on a `test` row.
+- Existing tenants get the column from `te0003`; new tenants get it from the template. The drift test
+  (`tests/system/test_tenant_te_migrations.py`) checks the two agree.

@@ -9,6 +9,8 @@
 #                                          # launcher names, touch nothing
 #   ./deploy_all.sh --yes dev              # use a database that already exists
 #                                          # without asking (also -y)
+#   ./deploy_all.sh --reset --yes dev      # DROP and rebuild dev or test, clearing
+#                                          # leftover test rows. dev/test only.
 #
 # A database that already exists is never recreated. When a person is at the terminal,
 # the script asks before applying the schema to it; answer y to use it, anything else
@@ -151,11 +153,13 @@ launcher_var() {
 # its launcher, and exits before touching PostgreSQL.
 DRY_RUN=false
 ASSUME_YES=false
+RESET=false
 REQUESTED=()
 for arg in "$@"; do
    case "${arg}" in
       --dry-run)  DRY_RUN=true ;;
       --yes|-y)   ASSUME_YES=true ;;
+      --reset)    RESET=true ;;
       *)          REQUESTED+=("${arg}") ;;
    esac
 done
@@ -168,6 +172,22 @@ for env in "${ENVS_TO_DEPLOY[@]}"; do
       exit 1
    fi
 done
+
+# --reset drops the database and rebuilds it from the launcher, so it clears test
+# leftovers (rows the system tests upload and never delete). It is refused for any
+# environment but dev and test, needs --yes, and runs before anything is changed.
+if [[ "${RESET}" == true ]]; then
+   for env in "${ENVS_TO_DEPLOY[@]}"; do
+      if [[ "${env}" != dev && "${env}" != test ]]; then
+         error "--reset is allowed for dev and test only. Refused for '${env}'; nothing was changed."
+         exit 1
+      fi
+   done
+   if [[ "${ASSUME_YES}" != true ]]; then
+      error "--reset drops the database. Add --yes to confirm (for example: deploy_all.sh --reset --yes dev)."
+      exit 1
+   fi
+fi
 
 # ── Prerequisites ─────────────────────────────────────────────────────────────
 # A dry run reads launchers only, so it needs neither psql nor a server.
@@ -229,6 +249,20 @@ for env in "${ENVS_TO_DEPLOY[@]}"; do
    # used to be swallowed (2>/dev/null || true) and read as absent. stderr goes to a
    # file, not into the answer: psql can print a harmless warning there (Windows
    # prints a console code-page one) that would otherwise read as "exists".
+   if [[ "${RESET}" == true ]]; then
+      case "${DB_NAME}" in
+         te_mgmt_dev|te_mgmt_test) ;;
+         *) error "--reset refused: ${DB_NAME} is not a dev or test database name."
+            FAILED+=("${env}"); continue ;;
+      esac
+      warn "Resetting ${DB_NAME}: dropping it so the deploy rebuilds it and clears leftover rows."
+      ${PSQL} -d postgres -c "DROP DATABASE IF EXISTS \"${DB_NAME}\" WITH (FORCE)" || {
+         error "Failed to drop ${DB_NAME}; nothing was rebuilt."
+         FAILED+=("${env}")
+         continue
+      }
+   fi
+
    errfile="$(mktemp)"
    if DB_EXISTS=$(${PSQL} -d postgres -tA -c \
          "SELECT 1 FROM pg_database WHERE datname = '${DB_NAME}'" 2>"${errfile}"); then
