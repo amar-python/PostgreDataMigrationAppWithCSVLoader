@@ -4,6 +4,7 @@ Wires the pipeline together: pre-import → schema → ingestion → integrity �
 optional promotion. Every stage feeds the Reporter, and a failing stage
 short-circuits before any data lands in the target table.
 """
+
 from __future__ import annotations
 
 from contextlib import contextmanager
@@ -92,16 +93,17 @@ def run_job(
             report.rows_in_staging = staging_rows
             log.info(
                 "Loaded %s -> %s: csv=%d staging=%d",
-                job.source_csv, job.staging_table, csv_rows, staging_rows,
+                job.source_csv,
+                job.staging_table,
+                csv_rows,
+                staging_rows,
             )
 
             integrity = run_integrity_checks(conn, job, csv_df, staging_rows)
             report.add_stage(integrity)
             if not integrity.passed:
                 report.error = "Integrity audit failed"
-                log.error(
-                    "Integrity failures for %s; refusing to promote", job.name
-                )
+                log.error("Integrity failures for %s; refusing to promote", job.name)
                 reporter.finalize_job(report)
                 return False
 
@@ -109,19 +111,20 @@ def run_job(
                 target_count = promote_staging_to_target(conn, job)
                 report.rows_in_target = target_count
                 if target_count < staging_rows:
-                    report.error = (
-                        f"Post-promotion row count mismatch: "
-                        f"staging={staging_rows}, target={target_count}"
-                    )
+                    report.error = f"Post-promotion row count mismatch: staging={staging_rows}, target={target_count}"
                     log.error(
                         "Promotion lost rows for %s: staging=%d target=%d",
-                        job.name, staging_rows, target_count,
+                        job.name,
+                        staging_rows,
+                        target_count,
                     )
                     reporter.finalize_job(report)
                     return False
                 log.info(
                     "Promoted %s into %s; target now has %d rows",
-                    job.staging_table, job.target_table, target_count,
+                    job.staging_table,
+                    job.target_table,
+                    target_count,
                 )
             else:
                 log.info("Promotion skipped for %s (dry-run)", job.name)

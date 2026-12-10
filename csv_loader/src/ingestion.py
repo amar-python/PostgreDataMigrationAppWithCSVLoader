@@ -8,6 +8,7 @@ The transform path streams through a temporary file on disk rather than
 materializing the whole CSV in memory (BUG-18), so it scales beyond the size
 of available RAM.
 """
+
 from __future__ import annotations
 
 import csv
@@ -20,7 +21,6 @@ from psycopg2 import sql
 
 from .config import JobConfig
 
-
 # UTF-8 byte-order mark — same handling as pre_import_validator.
 _BOM = "﻿"
 
@@ -28,9 +28,7 @@ _BOM = "﻿"
 def _strip_bom_from_fieldnames(fieldnames):
     if not fieldnames:
         return fieldnames
-    return [
-        (f.lstrip(_BOM) if isinstance(f, str) else f) for f in fieldnames
-    ]
+    return [(f.lstrip(_BOM) if isinstance(f, str) else f) for f in fieldnames]
 
 
 def load_csv_to_staging(conn, job: JobConfig) -> Tuple[int, int]:
@@ -44,9 +42,7 @@ def load_csv_to_staging(conn, job: JobConfig) -> Tuple[int, int]:
 
     # Truncate staging first so reruns are idempotent
     with conn.cursor() as cur:
-        cur.execute(sql.SQL("TRUNCATE TABLE {}").format(
-            sql.Identifier(job.staging_table)
-        ))
+        cur.execute(sql.SQL("TRUNCATE TABLE {}").format(sql.Identifier(job.staging_table)))
 
     null_set = set(job.null_values) | {""}
 
@@ -72,16 +68,19 @@ def load_csv_to_staging(conn, job: JobConfig) -> Tuple[int, int]:
                 header_set = set(reader.fieldnames or [])
                 missing = [c for c in csv_columns if c not in header_set]
                 if missing:
-                    raise RuntimeError(
-                        f"CSV is missing required columns: {missing}. "
-                        f"Found: {sorted(header_set)}"
-                    )
+                    raise RuntimeError(f"CSV is missing required columns: {missing}. Found: {sorted(header_set)}")
             else:
                 reader = csv.DictReader(
-                    src, fieldnames=csv_columns, delimiter=job.delimiter,
+                    src,
+                    fieldnames=csv_columns,
+                    delimiter=job.delimiter,
                 )
 
             for row in reader:
+                # #350: DictReader marks a missing field with None and extra fields under the key None. A missing
+                # field must not become an empty value (and then NULL) quietly.
+                if None in row or None in row.values():
+                    raise RuntimeError(f"line {reader.line_num}: wrong number of fields")
                 rows_in_csv += 1
                 out_row = []
                 for csv_col in csv_columns:
@@ -99,12 +98,9 @@ def load_csv_to_staging(conn, job: JobConfig) -> Tuple[int, int]:
             sql.Identifier(job.staging_table),
             sql.SQL(", ").join(sql.Identifier(c) for c in db_columns),
         )
-        count_query = sql.SQL("SELECT COUNT(*) FROM {}").format(
-            sql.Identifier(job.staging_table)
-        )
+        count_query = sql.SQL("SELECT COUNT(*) FROM {}").format(sql.Identifier(job.staging_table))
 
-        with open(tmp_path, "r", encoding="utf-8", newline="") as f, \
-             conn.cursor() as cur:
+        with open(tmp_path, "r", encoding="utf-8", newline="") as f, conn.cursor() as cur:
             cur.copy_expert(copy_query.as_string(conn), f)
             cur.execute(count_query)
             loaded = cur.fetchone()[0]
@@ -133,25 +129,22 @@ def promote_staging_to_target(conn, job: JobConfig) -> int:
     pk_db = job.primary_key_db
 
     update_cols = [c for c in cols if c != pk_db]
-    update_clause = sql.SQL(", ").join(
-        sql.SQL("{0} = EXCLUDED.{0}").format(sql.Identifier(c))
-        for c in update_cols
-    )
+    update_clause = sql.SQL(", ").join(sql.SQL("{0} = EXCLUDED.{0}").format(sql.Identifier(c)) for c in update_cols)
 
     with conn.cursor() as cur:
         if update_cols:
-            query = sql.SQL(
-                "INSERT INTO {} ({}) SELECT {} FROM {} "
-                "ON CONFLICT ({}) DO UPDATE SET {}"
-            ).format(
-                target, cols_ident, cols_ident, staging,
-                sql.Identifier(pk_db), update_clause,
+            query = sql.SQL("INSERT INTO {} ({}) SELECT {} FROM {} ON CONFLICT ({}) DO UPDATE SET {}").format(
+                target,
+                cols_ident,
+                cols_ident,
+                staging,
+                sql.Identifier(pk_db),
+                update_clause,
             )
         else:
-            query = sql.SQL(
-                "INSERT INTO {} ({}) SELECT {} FROM {} "
-                "ON CONFLICT ({}) DO NOTHING"
-            ).format(target, cols_ident, cols_ident, staging, sql.Identifier(pk_db))
+            query = sql.SQL("INSERT INTO {} ({}) SELECT {} FROM {} ON CONFLICT ({}) DO NOTHING").format(
+                target, cols_ident, cols_ident, staging, sql.Identifier(pk_db)
+            )
         cur.execute(query)
         cur.execute(sql.SQL("SELECT COUNT(*) FROM {}").format(target))
         count = cur.fetchone()[0]

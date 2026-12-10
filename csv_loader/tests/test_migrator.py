@@ -1,6 +1,7 @@
 """Unit tests for src/migrator.py — covers BUG-02 (clean failure on
 unhandled pre-import exception) and the connection-leak guard from BUG-05.
 """
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,7 +13,6 @@ from src.config import ColumnSpec, DBConfig, JobConfig, Thresholds
 from src.migrator import run_job
 from src.reporting import Reporter
 
-
 pytestmark = pytest.mark.unit
 
 
@@ -22,7 +22,9 @@ def _job(source_csv: Path) -> JobConfig:
         source_csv=source_csv,
         target_table="users",
         schema_file=Path("/tmp/x.sql"),
-        delimiter=",", encoding="utf-8", has_header=True,
+        delimiter=",",
+        encoding="utf-8",
+        has_header=True,
         null_values=[""],
         columns=[ColumnSpec("id", "id", "integer", nullable=False)],
         primary_key="id",
@@ -56,6 +58,7 @@ def test_bug02_pre_import_exception_records_clean_failure(tmp_path):
 def test_bug05_connection_closed_on_normal_exit(tmp_path):
     """The migrator's _connect context manager should close the connection."""
     from src.migrator import _connect
+
     fake_conn = MagicMock()
     with patch("src.migrator.psycopg2.connect", return_value=fake_conn):
         db = DBConfig("h", 5432, "d", "u", "p")
@@ -67,6 +70,7 @@ def test_bug05_connection_closed_on_normal_exit(tmp_path):
 def test_bug05_connection_closed_on_exception(tmp_path):
     """The connection should still be closed if the body raises."""
     from src.migrator import _connect
+
     fake_conn = MagicMock()
     with patch("src.migrator.psycopg2.connect", return_value=fake_conn):
         db = DBConfig("h", 5432, "d", "u", "p")
