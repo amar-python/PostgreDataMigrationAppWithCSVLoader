@@ -2,7 +2,7 @@
 #
 # Keep the default rules: without this block gitleaks uses ONLY the rules written in this file, which would be none.
 # tests/unit/test_security_scan_workflow.py fails if it is removed.
-title = "PostgreDataMigrationApp"
+title = "PostgreDataMigrationAppWithCSVLoader"
 
 [extend]
 useDefault = true

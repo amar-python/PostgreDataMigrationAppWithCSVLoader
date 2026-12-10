@@ -12,6 +12,7 @@ infra/ was found only when someone ran `terraform plan` by hand. These read the 
 
 No network and no Terraform needed: the job itself runs the tools.
 """
+
 from __future__ import annotations
 
 import json
@@ -31,8 +32,9 @@ TFLINT = ROOT / "infra" / ".tflint.hcl"
 
 
 def _roots() -> list[str]:
-    return sorted({p.parent.relative_to(ROOT).as_posix() for p in (ROOT / "infra").rglob("*.tf")
-                   if ".terraform" not in p.parts})
+    return sorted(
+        {p.parent.relative_to(ROOT).as_posix() for p in (ROOT / "infra").rglob("*.tf") if ".terraform" not in p.parts}
+    )
 
 
 @pytest.fixture(scope="module")
